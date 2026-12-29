@@ -16,6 +16,7 @@ struct SessionCompleteView: View {
     let onPracticeAgainPressed: () -> Void
     let onDonePressed: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showIcon: Bool = false
     @State private var showTitle: Bool = false
     @State private var showStats: Bool = false
@@ -54,98 +55,112 @@ struct SessionCompleteView: View {
                 ConfettiView()
             }
 
-            VStack(spacing: 0) {
-                Spacer()
-
-                // Icon
-                celebrationIcon
-                    .symbolEffect(.bounce, value: showIcon)
-                    .scaleEffect(showIcon ? 1.0 : 0.3)
-                    .opacity(showIcon ? 1.0 : 0.0)
-                    .animation(.spring(response: 0.55, dampingFraction: 0.55), value: showIcon)
-
-                Spacer().frame(height: 28)
-
-                // Title + subtitle
-                VStack(spacing: 8) {
-                    Text(sessionTitle)
-                        .font(.title)
-                        .fontWeight(.bold)
-
-                    Text(sessionSubtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
+            GeometryReader { geometry in
+                ScrollView {
+                    content
+                        .frame(minHeight: geometry.size.height)
                 }
-                .scaleEffect(showTitle ? 1.0 : 0.85)
-                .opacity(showTitle ? 1.0 : 0.0)
-                .animation(.spring(response: 0.5, dampingFraction: 0.7), value: showTitle)
-
-                Spacer().frame(height: 36)
-
-                // Stats card
-                statsCard
-                    .opacity(showStats ? 1.0 : 0.0)
-                    .offset(y: showStats ? 0 : 20)
-                    .animation(.spring(response: 0.5, dampingFraction: 0.75), value: showStats)
-
-                Spacer().frame(height: 20)
-
-                // Streak + next review
-                VStack(spacing: 12) {
-                    if newStreakCount > 0 {
-                        streakBadge
-                    }
-
-                    if let label = nextReviewLabel {
-                        HStack(spacing: 6) {
-                            Image(systemName: "calendar")
-                            Text("Next review · \(label)")
-                        }
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    }
-                }
-                .scaleEffect(showExtras ? 1.0 : 0.85)
-                .opacity(showExtras ? 1.0 : 0.0)
-                .animation(.spring(response: 0.45, dampingFraction: 0.65), value: showExtras)
-
-                Spacer()
-
-                // Buttons
-                VStack(spacing: 12) {
-                    Text("Practice Again")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .foregroundStyle(.white)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(deckColor)
-                        )
-                        .padding(.horizontal, 24)
-                        .anyButton(.press) {
-                            onPracticeAgainPressed()
-                        }
-
-                    Text("Done")
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
-                        .anyButton(.press) {
-                            onDonePressed()
-                        }
-                        .accessibilityIdentifier("DoneButton")
-                }
-                .opacity(showButtons ? 1.0 : 0.0)
-                .offset(y: showButtons ? 0 : 16)
-                .animation(.easeOut(duration: 0.4), value: showButtons)
-
-                Spacer().frame(height: 24)
+                .scrollBounceBehavior(.basedOnSize)
             }
         }
         .onAppear {
             animateIn()
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            Spacer()
+
+            // Icon
+            celebrationIcon
+                .symbolEffect(.bounce, value: showIcon && !reduceMotion)
+                .accessibilityHidden(true)
+                .scaleEffect(showIcon ? 1.0 : 0.3)
+                .opacity(showIcon ? 1.0 : 0.0)
+                .animation(.spring(response: 0.55, dampingFraction: 0.55), value: showIcon)
+
+            Spacer().frame(height: 28)
+
+            // Title + subtitle
+            VStack(spacing: 8) {
+                Text(sessionTitle)
+                    .font(.title)
+                    .fontWeight(.bold)
+
+                Text(sessionSubtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
+            .scaleEffect(showTitle ? 1.0 : 0.85)
+            .opacity(showTitle ? 1.0 : 0.0)
+            .animation(.spring(response: 0.5, dampingFraction: 0.7), value: showTitle)
+
+            Spacer().frame(height: 36)
+
+            // Stats card
+            statsCard
+                .opacity(showStats ? 1.0 : 0.0)
+                .offset(y: showStats ? 0 : 20)
+                .animation(.spring(response: 0.5, dampingFraction: 0.75), value: showStats)
+
+            Spacer().frame(height: 20)
+
+            // Streak + next review
+            VStack(spacing: 12) {
+                if newStreakCount > 0 {
+                    streakBadge
+                }
+
+                if let label = nextReviewLabel {
+                    HStack(spacing: 6) {
+                        Image(systemName: "calendar")
+                        Text("Next review · \(label)")
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                }
+            }
+            .scaleEffect(showExtras ? 1.0 : 0.85)
+            .opacity(showExtras ? 1.0 : 0.0)
+            .animation(.spring(response: 0.45, dampingFraction: 0.65), value: showExtras)
+
+            Spacer(minLength: 24)
+
+            // Buttons
+            VStack(spacing: 12) {
+                Text("Practice Again")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .foregroundStyle(.white)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(deckColor)
+                    )
+                    .padding(.horizontal, 24)
+                    .anyButton(.press) {
+                        onPracticeAgainPressed()
+                    }
+
+                Text("Done")
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 24)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                    .anyButton(.press) {
+                        onDonePressed()
+                    }
+                    .accessibilityIdentifier("DoneButton")
+            }
+            .opacity(showButtons ? 1.0 : 0.0)
+            .offset(y: showButtons ? 0 : 16)
+            .animation(.easeOut(duration: 0.4), value: showButtons)
+
+            Spacer().frame(height: 24)
         }
     }
 
@@ -190,6 +205,7 @@ struct SessionCompleteView: View {
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
 
             Rectangle()
                 .fill(Color.secondary.opacity(0.2))
@@ -205,6 +221,7 @@ struct SessionCompleteView: View {
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
         }
         .padding(.vertical, 28)
         .background(
@@ -219,11 +236,12 @@ struct SessionCompleteView: View {
     private var streakBadge: some View {
         HStack(spacing: 6) {
             Image(systemName: "flame.fill")
+                .foregroundStyle(.orange)
             Text("\(newStreakCount) day streak")
                 .fontWeight(.semibold)
         }
         .font(.subheadline)
-        .foregroundStyle(.orange)
+        .foregroundStyle(.primary)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(Color.orange.opacity(0.12), in: Capsule())
@@ -232,6 +250,19 @@ struct SessionCompleteView: View {
     // MARK: - Animation
 
     private func animateIn() {
+        guard !reduceMotion else {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                showIcon = true
+                showTitle = true
+                showStats = true
+                showExtras = true
+                showButtons = true
+            }
+            return
+        }
+
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(100))
             showIcon = true

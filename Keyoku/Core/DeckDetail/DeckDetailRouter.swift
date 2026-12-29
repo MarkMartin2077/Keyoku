@@ -13,10 +13,31 @@ protocol DeckDetailRouter: GlobalRouter {
     func showReviewDueView(deck: DeckModel)
     func showQuizPlayView(quiz: QuizModel, deckColor: DeckColor)
     func showDeleteQuizAlert(quizTitle: String, onDeletePressed: @escaping @MainActor @Sendable () -> Void)
+    func showDeleteDeckAlert(deckName: String, onConfirm: @escaping @MainActor @Sendable () -> Void)
+    func showResetProgressAlert(onConfirm: @escaping @MainActor @Sendable () -> Void)
     func showSimpleAlert(title: String, subtitle: String?)
+    func dismissScreen()
 }
 
 extension CoreRouter: DeckDetailRouter {
+
+    func showResetProgressAlert(onConfirm: @escaping @MainActor @Sendable () -> Void) {
+        router.showAlert(
+            .alert,
+            title: String(localized: "Reset Progress?"),
+            subtitle: String(localized: "Every card in this deck goes back to new, and its review schedule is cleared."),
+            buttons: {
+                AnyView(
+                    Group {
+                        Button("Reset", role: .destructive) {
+                            onConfirm()
+                        }
+                        Button("Cancel", role: .cancel) { }
+                    }
+                )
+            }
+        )
+    }
 
     func showDeleteQuizAlert(quizTitle: String, onDeletePressed: @escaping @MainActor @Sendable () -> Void) {
         router.showAlert(

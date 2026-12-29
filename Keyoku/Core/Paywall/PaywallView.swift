@@ -55,7 +55,7 @@ struct PaywallView: View {
                     .tint(.white)
                     .scaleEffect(1.4)
 
-                Text("Processing purchase...")
+                Text("Processing purchase…")
                     .foregroundStyle(.white)
                     .font(.subheadline)
                     .fontWeight(.medium)

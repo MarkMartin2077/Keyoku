@@ -19,6 +19,7 @@ private struct ConfettiParticle: Identifiable {
 
 struct ConfettiView: View {
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fallen = false
     @State private var particles: [ConfettiParticle] = []
 
@@ -30,7 +31,9 @@ struct ConfettiView: View {
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
         .onAppear {
+            guard !reduceMotion else { return }
             particles = makeParticles()
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(50))

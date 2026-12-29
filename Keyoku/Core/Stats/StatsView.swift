@@ -11,6 +11,7 @@ import Charts
 struct StatsView: View {
 
     @State var presenter: StatsPresenter
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
@@ -45,40 +46,34 @@ struct StatsView: View {
     // MARK: - Summary Grid
 
     private var summaryGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-            statCard(
-                title: "Learned",
-                value: "\(presenter.learnedCards)",
-                unit: "of \(presenter.totalCards) cards",
-                icon: "checkmark.circle.fill",
-                color: .green
-            )
-            statCard(
-                title: "Due Today",
-                value: "\(presenter.dueToday)",
-                unit: presenter.dueToday == 1 ? "card" : "cards",
-                icon: "clock.fill",
-                color: .blue
-            )
-            if let rate = presenter.retentionRate {
+        let pairLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+
+        return VStack(spacing: 12) {
+            pairLayout {
                 statCard(
-                    title: "Retention",
-                    value: "\(Int(rate * 100))%",
-                    unit: "of reviewed",
-                    icon: "chart.line.uptrend.xyaxis",
-                    color: .purple
+                    title: "Learned",
+                    value: "\(presenter.learnedCards)",
+                    unit: "of \(presenter.totalCards) cards",
+                    icon: "checkmark.circle.fill",
+                    color: .green
                 )
-                .gridCellColumns(2)
-            } else {
                 statCard(
-                    title: "Retention",
-                    value: "—",
-                    unit: "start reviewing",
-                    icon: "chart.line.uptrend.xyaxis",
-                    color: .purple
+                    title: "Due Today",
+                    value: "\(presenter.dueToday)",
+                    unit: presenter.dueToday == 1 ? "card" : "cards",
+                    icon: "clock.fill",
+                    color: .blue
                 )
-                .gridCellColumns(2)
             }
+            statCard(
+                title: "Retention",
+                value: presenter.retentionRate.map { "\(Int($0 * 100))%" } ?? "—",
+                unit: presenter.retentionRate == nil ? "start reviewing" : "of reviewed",
+                icon: "chart.line.uptrend.xyaxis",
+                color: .purple
+            )
         }
     }
 
@@ -112,6 +107,7 @@ struct StatsView: View {
             RoundedRectangle(cornerRadius: 14)
                 .fill(Color(.secondarySystemGroupedBackground))
         }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Due This Week
@@ -120,6 +116,7 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Due This Week")
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
 
             Chart(presenter.dueByDay) { item in
                 BarMark(
@@ -167,6 +164,7 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Deck Breakdown")
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
                 .padding(.bottom, 12)
@@ -211,7 +209,7 @@ struct StatsView: View {
                     Text("\(stat.dueCards) due")
                         .font(.caption)
                         .fontWeight(.medium)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.primary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .background { Capsule().fill(.orange.opacity(0.15)) }
@@ -236,11 +234,14 @@ struct StatsView: View {
                 Text("\(stat.learnedCards)/\(stat.totalCards)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .frame(width: 44, alignment: .trailing)
+                    .monospacedDigit()
+                    .fixedSize()
+                    .accessibilityLabel("\(stat.learnedCards) of \(stat.totalCards) learned")
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
     }
 }
 

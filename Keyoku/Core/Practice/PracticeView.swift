@@ -35,6 +35,7 @@ struct PracticeView: View {
     @State var presenter: PracticePresenter
     let delegate: PracticeDelegate
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isSwipeAnimating: Bool = false
 
     var body: some View {
@@ -68,11 +69,9 @@ struct PracticeView: View {
                     .accessibilityLabel("End session")
                 }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                HStack(spacing: 12) {
-                    if !presenter.isSessionComplete {
-                        undoButton
-                    }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if !presenter.isSessionComplete {
+                    undoButton
                     shuffleButton
                 }
             }
@@ -107,46 +106,27 @@ struct PracticeView: View {
     // MARK: - Card Content
 
     private var cardContentView: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 20) {
             progressHeader
-                .padding(.top, 8)
-
-            Spacer()
 
             cardStack
-                .padding(.horizontal, 8)
+                .frame(maxWidth: 600, maxHeight: 520)
+                .frame(maxHeight: .infinity)
 
-            Spacer()
-
-            swipeHint
-                .padding(.bottom, 24)
+            gradeButtons
+                .frame(maxWidth: 600)
         }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
     }
 
     // MARK: - Progress Header
 
     private var progressHeader: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                HStack(spacing: 4) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                    Text("\(presenter.learnedCount)")
-                        .fontWeight(.semibold)
-                    Text("Learned")
-                        .foregroundStyle(.secondary)
-                }
-                .font(.subheadline)
-
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90.circle.fill")
-                        .foregroundStyle(.orange)
-                    Text("\(presenter.stillLearningCount)")
-                        .fontWeight(.semibold)
-                    Text("Still Learning")
-                        .foregroundStyle(.secondary)
-                }
-                .font(.subheadline)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { sessionCounts }
+                VStack(spacing: 4) { sessionCounts }
             }
 
             GeometryReader { geometry in
@@ -161,12 +141,41 @@ struct PracticeView: View {
                 }
             }
             .frame(height: 6)
-            .padding(.horizontal, 40)
+            .padding(.horizontal, 16)
 
             Text("Card \(presenter.selectedIndex + 1) of \(presenter.flashcards.count)")
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
+        // The card and its buttons need the room more than this summary does.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Card \(presenter.selectedIndex + 1) of \(presenter.flashcards.count)")
+        .accessibilityValue("\(presenter.learnedCount) learned, \(presenter.stillLearningCount) still learning")
+    }
+
+    @ViewBuilder
+    private var sessionCounts: some View {
+        countLabel(count: presenter.learnedCount, title: "Learned", systemName: "checkmark.circle.fill", color: .green)
+        countLabel(
+            count: presenter.stillLearningCount,
+            title: "Still Learning",
+            systemName: "arrow.trianglehead.2.clockwise.rotate.90.circle.fill",
+            color: .orange
+        )
+    }
+
+    private func countLabel(count: Int, title: String, systemName: String, color: Color) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: systemName)
+                .foregroundStyle(color)
+            Text("\(count)")
+                .fontWeight(.semibold)
+            Text(title)
+                .foregroundStyle(.secondary)
+        }
+        .font(.subheadline)
+        .fixedSize()
     }
 
     // MARK: - Card Stack
@@ -184,6 +193,7 @@ struct PracticeView: View {
                 .scaleEffect(0.95)
                 .opacity(0.5)
                 .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
 
             // Current card with drag gesture
@@ -193,6 +203,8 @@ struct PracticeView: View {
                     answer: card.answer,
                     accentColor: presenter.deckColor.color
                 )
+                .accessibilityAction(named: "Learned") { gradeCurrentCard(isLearned: true) }
+                .accessibilityAction(named: "Still Learning") { gradeCurrentCard(isLearned: false) }
                 .offset(x: presenter.currentSwipeOffset)
                 .rotationEffect(.degrees(Double(presenter.currentSwipeOffset) / 20))
                 .simultaneousGesture(
@@ -216,28 +228,8 @@ struct PracticeView: View {
                                 return
                             }
                             let threshold: CGFloat = 100
-                            if value.translation.width > threshold {
-                                // Swipe right — learned
-                                isSwipeAnimating = true
-                                withAnimation(.easeOut(duration: 0.3)) {
-                                    presenter.onSwipeChanged(offset: 500)
-                                }
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                    presenter.onCardSwiped(isLearned: true)
-                                    presenter.onSwipeChanged(offset: 0)
-                                    isSwipeAnimating = false
-                                }
-                            } else if value.translation.width < -threshold {
-                                // Swipe left — still learning
-                                isSwipeAnimating = true
-                                withAnimation(.easeOut(duration: 0.3)) {
-                                    presenter.onSwipeChanged(offset: -500)
-                                }
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                    presenter.onCardSwiped(isLearned: false)
-                                    presenter.onSwipeChanged(offset: 0)
-                                    isSwipeAnimating = false
-                                }
+                            if abs(value.translation.width) > threshold {
+                                gradeCurrentCard(isLearned: value.translation.width > 0)
                             } else {
                                 // Snap back
                                 withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
@@ -282,26 +274,72 @@ struct PracticeView: View {
             .rotationEffect(.degrees(rotation))
             .opacity(progress)
             .scaleEffect(0.5 + 0.5 * progress)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
-    // MARK: - Swipe Hint
+    // MARK: - Grading
 
-    private var swipeHint: some View {
-        HStack(spacing: 24) {
-            HStack(spacing: 4) {
-                Image(systemName: "arrow.left")
-                Text("Still Learning")
-            }
-            .foregroundStyle(.orange)
-
-            HStack(spacing: 4) {
-                Text("Learned")
-                Image(systemName: "arrow.right")
-            }
-            .foregroundStyle(.green)
+    private var gradeButtons: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { gradeButtonPair }
+            VStack(spacing: 8) { gradeButtonPair }
         }
-        .font(.caption)
-        .fontWeight(.medium)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    @ViewBuilder
+    private var gradeButtonPair: some View {
+        gradeButton(
+            title: "Still Learning",
+            systemName: "arrow.trianglehead.2.clockwise.rotate.90",
+            color: .orange,
+            isLearned: false
+        )
+        gradeButton(title: "Learned", systemName: "checkmark", color: .green, isLearned: true)
+    }
+
+    private func gradeButton(title: String, systemName: String, color: Color, isLearned: Bool) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: systemName)
+                .foregroundStyle(color)
+                .accessibilityHidden(true)
+            Text(title)
+                .foregroundStyle(.primary)
+        }
+        .font(.headline)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity)
+        .background(color.opacity(0.18), in: .rect(cornerRadius: 16))
+        .anyButton(.press) {
+            gradeCurrentCard(isLearned: isLearned)
+        }
+        .accessibilityIdentifier(isLearned ? "LearnedButton" : "StillLearningButton")
+    }
+
+    private func gradeCurrentCard(isLearned: Bool) {
+        guard !isSwipeAnimating else { return }
+        guard !reduceMotion else {
+            finishGrading(isLearned: isLearned)
+            return
+        }
+
+        isSwipeAnimating = true
+        withAnimation(.easeOut(duration: 0.3)) {
+            presenter.onSwipeChanged(offset: isLearned ? 500 : -500)
+        } completion: {
+            finishGrading(isLearned: isLearned)
+            isSwipeAnimating = false
+        }
+    }
+
+    private func finishGrading(isLearned: Bool) {
+        presenter.onCardSwiped(isLearned: isLearned)
+        presenter.onSwipeChanged(offset: 0)
+        if let card = presenter.currentCard {
+            AccessibilityNotification.Announcement("Card \(presenter.selectedIndex + 1). \(card.question)").post()
+        }
     }
 
     // MARK: - Toolbar
@@ -313,7 +351,7 @@ struct PracticeView: View {
             Image(systemName: "arrow.uturn.backward")
         }
         .disabled(!presenter.canUndo)
-        .accessibilityLabel("Undo last swipe")
+        .accessibilityLabel("Undo last card")
     }
 
     private var shuffleButton: some View {
@@ -322,8 +360,8 @@ struct PracticeView: View {
         } label: {
             Image(systemName: "shuffle")
         }
-        .disabled(presenter.flashcards.count < 2)
-        .accessibilityLabel("Shuffle cards")
+        .disabled(!presenter.canShuffle)
+        .accessibilityLabel("Shuffle remaining cards")
     }
 }
 

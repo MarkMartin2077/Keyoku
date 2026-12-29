@@ -257,7 +257,7 @@ struct DeckDetailView: View {
             if presenter.dueCount > 0 {
                 HStack(spacing: 4) {
                     Text("\(presenter.dueCount) Due")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.primary)
                     Text("·")
                         .foregroundStyle(.tertiary)
                     Text("\(presenter.flashcards.count) Cards")
@@ -295,9 +295,8 @@ struct DeckDetailView: View {
         .anyButton(.press) {
             presenter.onEditCardPressed(flashcard: flashcard)
         }
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(cardAccessibilityLabel(for: flashcard))
-        .accessibilityHint("Tap to edit this card")
+        .accessibilityHint("Opens this card for editing")
     }
 
     /// Returns an SRS status indicator for a flashcard row.
@@ -369,15 +368,23 @@ struct DeckDetailView: View {
                 Label("Edit Deck", systemImage: "pencil")
             }
 
-            if presenter.learnedCount > 0 {
+            Divider()
+
+            if presenter.canResetProgress {
                 Button(role: .destructive) {
                     presenter.onResetLearnedStatus()
                 } label: {
                     Label("Reset Progress", systemImage: "arrow.counterclockwise")
                 }
             }
+
+            Button(role: .destructive) {
+                presenter.onDeleteDeckPressed()
+            } label: {
+                Label("Delete Deck", systemImage: "trash")
+            }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis")
                 .accessibilityLabel("Deck options")
         }
     }
@@ -497,37 +504,15 @@ struct DeckDetailView: View {
     }
 
     private var editDeckColorPicker: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(DeckColor.pickerColors, id: \.self) { deckColor in
-                    editDeckColorOption(deckColor)
-                }
+        HStack(spacing: 0) {
+            ForEach(DeckColor.pickerColors, id: \.self) { deckColor in
+                DeckColorSwatchView(
+                    deckColor: deckColor,
+                    isSelected: presenter.editDeckColor == deckColor,
+                    onTap: { presenter.onEditDeckColorSelected(deckColor) }
+                )
             }
-            .padding(.vertical, 4)
         }
-    }
-
-    private func editDeckColorOption(_ deckColor: DeckColor) -> some View {
-        let isSelected = presenter.editDeckColor == deckColor
-        return Circle()
-            .fill(deckColor.color)
-            .frame(width: 36, height: 36)
-            .overlay {
-                if isSelected {
-                    Circle()
-                        .strokeBorder(.white, lineWidth: 2.5)
-                    Image(systemName: "checkmark")
-                        .font(.caption.bold())
-                        .foregroundStyle(.white)
-                }
-            }
-            .scaleEffect(isSelected ? 1.15 : 1.0)
-            .shadow(color: deckColor.color.opacity(isSelected ? 0.6 : 0.3), radius: isSelected ? 4 : 2, y: 1)
-            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isSelected)
-            .accessibilityLabel(isSelected ? "\(deckColor.displayName), selected" : deckColor.displayName)
-            .anyButton(.press) {
-                presenter.onEditDeckColorSelected(deckColor)
-            }
     }
 
     private var editDeckCoverImagePicker: some View {

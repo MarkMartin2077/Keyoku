@@ -71,11 +71,11 @@ struct HomePracticeCompactSectionView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
-            .accessibilityLabel(label)
-            .accessibilityHint("Start practice session")
             .anyButton(.press) {
                 onTap?()
             }
+            .accessibilityLabel(label)
+            .accessibilityHint("Starts a practice session")
 
             if showDivider {
                 Divider()

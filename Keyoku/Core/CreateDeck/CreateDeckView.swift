@@ -129,7 +129,7 @@ struct CreateDeckView: View {
 
     private var deckPreviewCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField("", text: $presenter.deckName, prompt: Text("Deck Name").foregroundStyle(.white.opacity(0.5)))
+            TextField("Deck name", text: $presenter.deckName, prompt: Text("Deck Name").foregroundStyle(.white.opacity(0.8)))
                 .font(.headline)
                 .foregroundStyle(.white)
                 .tint(.white)
@@ -240,37 +240,16 @@ struct CreateDeckView: View {
             
             HStack(spacing: 0) {
                 ForEach(DeckColor.pickerColors, id: \.self) { deckColor in
-                    colorOption(deckColor)
-                        .frame(maxWidth: .infinity)
+                    DeckColorSwatchView(
+                        deckColor: deckColor,
+                        isSelected: presenter.selectedColor == deckColor,
+                        onTap: { presenter.onColorSelected(deckColor) }
+                    )
                 }
             }
-            .padding(.vertical, 4)
         }
     }
 
-    private func colorOption(_ deckColor: DeckColor) -> some View {
-        let isSelected = presenter.selectedColor == deckColor
-        return Circle()
-            .fill(deckColor.color)
-            .frame(width: 30, height: 30)
-            .overlay {
-                if isSelected {
-                    Circle()
-                        .strokeBorder(.white, lineWidth: 2.5)
-                    Image(systemName: "checkmark")
-                        .font(.caption.bold())
-                        .foregroundStyle(.white)
-                }
-            }
-            .scaleEffect(isSelected ? 1.15 : 1.0)
-            .shadow(color: deckColor.color.opacity(isSelected ? 0.6 : 0.3), radius: isSelected ? 4 : 2, y: 1)
-            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isSelected)
-            .accessibilityLabel(isSelected ? "\(deckColor.displayName), selected" : deckColor.displayName)
-            .anyButton(.press) {
-                presenter.onColorSelected(deckColor)
-            }
-    }
-    
     // MARK: - Cover Image Picker
 
     private var coverImagePicker: some View {
@@ -375,7 +354,7 @@ struct CreateDeckView: View {
         if presenter.isExtractingPDF {
             HStack(spacing: 12) {
                 ProgressView()
-                Text("Extracting text from PDF...")
+                Text("Extracting text from PDF…")
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .center)

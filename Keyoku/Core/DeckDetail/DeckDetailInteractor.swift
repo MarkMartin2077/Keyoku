@@ -13,6 +13,7 @@ protocol DeckDetailInteractor: GlobalInteractor {
     func addFlashcard(question: String, answer: String, toDeckId: String) throws
     func deleteFlashcard(id: String, fromDeckId: String) throws
     func updateDeck(_ deck: DeckModel) throws
+    func deleteDeck(id: String) throws
     func saveDeckImage(data: Data) throws -> String
     var generationAvailability: GenerationAvailability { get }
     func prewarmGeneration()

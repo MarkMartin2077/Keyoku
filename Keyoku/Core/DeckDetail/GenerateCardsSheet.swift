@@ -127,7 +127,7 @@ struct GenerateCardsSheet: View {
         if presenter.isExtractingPDF {
             HStack(spacing: 12) {
                 ProgressView()
-                Text("Extracting text from PDF...")
+                Text("Extracting text from PDF…")
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .center)

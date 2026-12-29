@@ -36,6 +36,7 @@ private class MockDeckDetailInteractor: DeckDetailInteractor {
     }
     func addFlashcard(question: String, answer: String, toDeckId: String) throws {}
     func deleteFlashcard(id: String, fromDeckId: String) throws {}
+    func deleteDeck(id: String) throws {}
     func saveDeckImage(data: Data) throws -> String { "" }
     var generationAvailability: GenerationAvailability { .unavailable(.deviceNotEligible) }
     func prewarmGeneration() {}
@@ -75,6 +76,9 @@ private struct MockDeckDetailRouter: DeckDetailRouter {
     var router: AnyRouter { fatalError("router not accessed in these tests") }
     func showPracticeView(deck: DeckModel, cardLimit: Int?) {}
     func showReviewDueView(deck: DeckModel) {}
+    func dismissScreen() {}
+    func showDeleteDeckAlert(deckName: String, onConfirm: @escaping @MainActor @Sendable () -> Void) {}
+    func showResetProgressAlert(onConfirm: @escaping @MainActor @Sendable () -> Void) {}
     func showQuizPlayView(quiz: QuizModel, deckColor: DeckColor) {}
     func showDeleteQuizAlert(quizTitle: String, onDeletePressed: @escaping @MainActor @Sendable () -> Void) {}
     func showSimpleAlert(title: String, subtitle: String?) {}

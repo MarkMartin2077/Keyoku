@@ -75,23 +75,23 @@ struct ProfileView: View {
                     Label("Premium", systemImage: "crown.fill")
                         .font(.subheadline)
                         .fontWeight(.medium)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.primary)
                         .padding(.vertical, 6)
                         .padding(.horizontal, 12)
                         .background {
                             Capsule()
-                                .fill(.orange.opacity(0.15))
+                                .fill(.orange.opacity(0.25))
                         }
                 } else {
-                    Text("Upgrade to Premium")
+                    Label("Upgrade to Premium", systemImage: "crown.fill")
                         .font(.subheadline)
-                        .fontWeight(.medium)
-                        .foregroundStyle(.orange)
-                        .padding(.vertical, 8)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.primary)
+                        .padding(.vertical, 12)
                         .padding(.horizontal, 16)
                         .background {
                             RoundedRectangle(cornerRadius: 10)
-                                .fill(.orange.opacity(0.15))
+                                .fill(.orange.opacity(0.25))
                         }
                         .anyButton(.press) {
                             presenter.onUpgradeToPremiumPressed()
@@ -146,52 +146,30 @@ struct ProfileView: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(.primary)
         }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Preferences
 
     private var preferencesSection: some View {
         Section {
-            HStack(spacing: 12) {
-                Image(systemName: "bell.badge")
-                    .foregroundStyle(.secondary)
-                    .frame(width: 24)
-
-                Text("Study Reminders")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                Toggle("", isOn: Binding(
-                    get: { presenter.isReminderEnabled },
-                    set: { presenter.onReminderToggled(isOn: $0) }
-                ))
-                .labelsHidden()
+            Toggle(isOn: Binding(
+                get: { presenter.isReminderEnabled },
+                set: { presenter.onReminderToggled(isOn: $0) }
+            )) {
+                preferenceLabel(icon: "bell.badge", title: "Study Reminders")
             }
 
             if presenter.isReminderEnabled {
-                HStack(spacing: 12) {
-                    Image(systemName: "clock")
-                        .foregroundStyle(.secondary)
-                        .frame(width: 24)
-
-                    Text("Reminder Time")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                    DatePicker("", selection: Binding(
-                        get: { presenter.reminderDate },
-                        set: { presenter.onReminderTimeChanged(date: $0) }
-                    ), displayedComponents: .hourAndMinute)
-                    .labelsHidden()
+                DatePicker(selection: Binding(
+                    get: { presenter.reminderDate },
+                    set: { presenter.onReminderTimeChanged(date: $0) }
+                ), displayedComponents: .hourAndMinute) {
+                    preferenceLabel(icon: "clock", title: "Reminder Time")
                 }
             }
 
-            HStack(spacing: 12) {
-                Image(systemName: "star")
-                    .foregroundStyle(.secondary)
-                    .frame(width: 24)
-
-                Text("Rate Keyoku")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            preferenceLabel(icon: "star", title: "Rate Keyoku")
             .anyButton(.highlight) {
                 presenter.onRatingsButtonPressed()
             }
@@ -200,9 +178,28 @@ struct ProfileView: View {
         }
     }
 
+    private func preferenceLabel(icon: String, title: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .foregroundStyle(.secondary)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+
+            Text(title)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     // MARK: - Account
 
+    @ViewBuilder
     private var accountSection: some View {
+        if presenter.isPremium || !presenter.isAnonymousUser {
+            accountRows
+        }
+    }
+
+    private var accountRows: some View {
         Section {
             if presenter.isPremium {
                 accountRow(icon: "creditcard", title: "Manage Subscription") {

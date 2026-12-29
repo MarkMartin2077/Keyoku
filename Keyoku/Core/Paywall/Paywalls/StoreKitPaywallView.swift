@@ -28,9 +28,8 @@ struct StoreKitPaywallView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
-                    featureRow(text: "Unlimited decks")
-                    featureRow(text: "AI flashcard generation")
-                    featureRow(text: "Streak tracking & stats")
+                    featureRow(text: "Unlimited decks, with no free-plan limit")
+                    featureRow(text: "Everything in the free plan, including AI flashcards, quizzes and streaks")
                 }
 
                 if let savingsPercent {

@@ -20,6 +20,9 @@ extension DeckDetailPresenter {
         case onResetLearnedStatus
         case onResetLearnedStatusSuccess(cardCount: Int)
         case onResetLearnedStatusFail(error: Error)
+        case onDeleteDeckPressed
+        case onDeleteDeckSuccess(deckId: String)
+        case onDeleteDeckFail(error: Error)
         // Manual card management
         case onAddCardPressed
         case onAddCardEmptyFields
@@ -82,6 +85,9 @@ extension DeckDetailPresenter {
             case .onResetLearnedStatus:         return "DeckDetailView_ResetLearned_Pressed"
             case .onResetLearnedStatusSuccess:  return "DeckDetailView_ResetLearned_Success"
             case .onResetLearnedStatusFail:     return "DeckDetailView_ResetLearned_Fail"
+            case .onDeleteDeckPressed:          return "DeckDetailView_DeleteDeck_Pressed"
+            case .onDeleteDeckSuccess:          return "DeckDetailView_DeleteDeck_Success"
+            case .onDeleteDeckFail:             return "DeckDetailView_DeleteDeck_Fail"
             case .onAddCardPressed:             return "DeckDetailView_AddCard_Pressed"
             case .onAddCardEmptyFields:         return "DeckDetailView_AddCard_EmptyFields"
             case .onAddCardSuccess:             return "DeckDetailView_AddCard_Success"
@@ -151,9 +157,12 @@ extension DeckDetailPresenter {
                 return ["color": color]
             case .onResetLearnedStatusSuccess(cardCount: let count):
                 return ["card_count": count]
+            case .onDeleteDeckSuccess(deckId: let deckId):
+                return ["deck_id": deckId]
             case .onAddCardFail(error: let error), .onDeleteCardFail(error: let error), .onEditCardSaveFail(error: let error),
                  .onEditDeckSaveFail(error: let error), .onPDFExtractFail(error: let error), .onPDFPickerFail(error: let error),
-                 .onSaveGeneratedCardsFail(error: let error), .onResetLearnedStatusFail(error: let error):
+                 .onSaveGeneratedCardsFail(error: let error), .onResetLearnedStatusFail(error: let error),
+                 .onDeleteDeckFail(error: let error):
                 return error.eventParameters
             case .onSourceInputModeChanged(mode: let mode):
                 return ["source_input_mode": mode]
@@ -202,7 +211,7 @@ extension DeckDetailPresenter {
         var type: LogType {
             switch self {
             case .onAddCardFail, .onDeleteCardFail, .onEditCardSaveFail, .onEditDeckSaveFail,
-                 .onPDFExtractFail, .onPDFPickerFail, .onGenerateCardsFail, .onSaveGeneratedCardsFail, .onResetLearnedStatusFail,
+                 .onPDFExtractFail, .onPDFPickerFail, .onGenerateCardsFail, .onSaveGeneratedCardsFail, .onResetLearnedStatusFail, .onDeleteDeckFail,
                  .onQuizDeleteFail, .onQuizMakeFail, .onQuizCancelCleanupFail:
                 return .severe
             default:

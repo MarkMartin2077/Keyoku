@@ -32,8 +32,11 @@ extension CoreRouter: DecksRouter {
             subtitle: "This deck and all its cards will be permanently deleted.",
             buttons: {
                 AnyView(
-                    Button("Delete", role: .destructive) {
-                        onConfirm()
+                    Group {
+                        Button("Delete", role: .destructive) {
+                            onConfirm()
+                        }
+                        Button("Cancel", role: .cancel) { }
                     }
                 )
             }

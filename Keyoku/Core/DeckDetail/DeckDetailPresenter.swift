@@ -261,47 +261,6 @@ class DeckDetailPresenter {
         router.showReviewDueView(deck: deck)
     }
 
-    func onResetLearnedStatus() {
-        interactor.trackEvent(event: Event.onResetLearnedStatus)
-        guard let currentDeck = deck else { return }
-
-        let resetFlashcards = currentDeck.flashcards.map { card in
-            FlashcardModel(
-                flashcardId: card.flashcardId,
-                question: card.question,
-                answer: card.answer,
-                deckId: card.deckId,
-                isLearned: false,
-                repetitions: card.repetitions,
-                interval: card.interval,
-                easeFactor: card.easeFactor,
-                dueDate: card.dueDate,
-                stillLearningCount: card.stillLearningCount
-            )
-        }
-
-        let updatedDeck = DeckModel(
-            deckId: currentDeck.deckId,
-            name: currentDeck.name,
-            color: currentDeck.color,
-            imageUrl: currentDeck.imageUrl,
-            sourceText: currentDeck.sourceText,
-            createdAt: currentDeck.createdAt,
-            flashcards: resetFlashcards,
-            clickCount: currentDeck.clickCount,
-            lastStudiedAt: currentDeck.lastStudiedAt
-        )
-
-        do {
-            try interactor.updateDeck(updatedDeck)
-            interactor.trackEvent(event: Event.onResetLearnedStatusSuccess(cardCount: resetFlashcards.count))
-            interactor.playHaptic(option: .medium)
-        } catch {
-            interactor.trackEvent(event: Event.onResetLearnedStatusFail(error: error))
-            router.showAlert(error: error)
-        }
-    }
-
     // MARK: - Manual Card Management
 
     func onAddCardPressed(question: String, answer: String) {
