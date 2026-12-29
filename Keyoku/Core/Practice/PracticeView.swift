@@ -10,23 +10,23 @@ import SwiftfulUI
 
 struct PracticeDelegate {
     let deck: DeckModel?
-    let crossDeckCards: [FlashcardModel]?
-    let crossDeckSource: [DeckModel]?
+    let session: StudySession?
+    let sessionDecks: [DeckModel]
 
     init(deck: DeckModel) {
         self.deck = deck
-        self.crossDeckCards = nil
-        self.crossDeckSource = nil
+        self.session = nil
+        self.sessionDecks = []
     }
 
-    init(crossDeckCards: [FlashcardModel], crossDeckSource: [DeckModel]) {
+    init(session: StudySession, decks: [DeckModel]) {
         self.deck = nil
-        self.crossDeckCards = crossDeckCards
-        self.crossDeckSource = crossDeckSource
+        self.session = session
+        self.sessionDecks = decks
     }
 
     var eventParameters: [String: Any]? {
-        deck?.eventParameters
+        deck?.eventParameters ?? session.map { ["study_session": $0.rawValue] }
     }
 }
 
@@ -48,6 +48,7 @@ struct PracticeView: View {
                     stillLearningCount: presenter.stillLearningCount,
                     newStreakCount: presenter.newStreakCount,
                     nextReviewLabel: presenter.nextReviewLabel,
+                    practiceAgainTitle: presenter.practiceAgainTitle,
                     deckColor: presenter.deckColor.color,
                     onPracticeAgainPressed: { presenter.onPracticeAgainPressed() },
                     onDonePressed: { presenter.onDonePressed() }
@@ -391,20 +392,12 @@ extension CoreBuilder {
                 dueOnly: dueOnly,
                 cardLimit: cardLimit
             )
-        } else if let cards = delegate.crossDeckCards, let decks = delegate.crossDeckSource {
-            presenter = PracticePresenter(
-                interactor: interactor,
-                router: coreRouter,
-                crossDeckCards: cards,
-                decks: decks
-            )
         } else {
-            // Fallback: empty presenter with no cards
             presenter = PracticePresenter(
                 interactor: interactor,
                 router: coreRouter,
-                crossDeckCards: [],
-                decks: []
+                session: delegate.session ?? .studyNow,
+                decks: delegate.sessionDecks
             )
         }
         return PracticeView(presenter: presenter, delegate: delegate)

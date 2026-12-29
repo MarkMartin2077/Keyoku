@@ -19,6 +19,9 @@ protocol DeckDetailInteractor: GlobalInteractor {
     func prewarmGeneration()
     func generateFlashcards(from text: String, count: Int, avoiding existingQuestions: [String]) -> AsyncThrowingStream<GenerationEvent, Error>
     func extractPDFText(from url: URL) async throws -> (text: String, pageCount: Int)
+    var isPremium: Bool { get }
+    func exportFile(for deck: DeckModel, format: CardExportFormat) throws -> URL
+    func recognizeText(in pages: [Data]) async throws -> String
 
     // Quizzes
     func quizzes(forDeckId deckId: String) -> [QuizModel]

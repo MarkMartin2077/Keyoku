@@ -57,6 +57,25 @@ struct DeckModel: StringIdentifiable, Codable, Sendable {
         self.lastStudiedAt = entity.lastStudiedAt
     }
     
+    var dueCount: Int {
+        flashcards.filter(\.isDue).count
+    }
+
+    /// Returns a copy with the given fields replaced and everything else kept.
+    func updating(sourceText: String? = nil, flashcards: [FlashcardModel]? = nil) -> DeckModel {
+        DeckModel(
+            deckId: deckId,
+            name: name,
+            color: color,
+            imageUrl: imageUrl,
+            sourceText: sourceText ?? self.sourceText,
+            createdAt: createdAt,
+            flashcards: flashcards ?? self.flashcards,
+            clickCount: clickCount,
+            lastStudiedAt: lastStudiedAt
+        )
+    }
+
     mutating func updateDeckImage(imageName: String) {
         imageUrl = imageName
     }

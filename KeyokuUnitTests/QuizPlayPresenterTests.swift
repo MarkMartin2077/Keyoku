@@ -47,6 +47,14 @@ private final class MockQuizPlayInteractor: QuizPlayInteractor {
         return quiz.appendingAttempt(QuizAttemptModel(score: score, total: total))
     }
 
+    private(set) var missedQuestionIds: [String] = []
+    var reviewCardCount = 0
+
+    func reviewCardsSooner(forMissedQuestions questions: [QuizQuestionModel], deckId: String) throws -> Int {
+        missedQuestionIds = questions.map(\.id)
+        return reviewCardCount
+    }
+
     func rescheduleStudyReminders() {
         studyReminderRescheduleCount += 1
     }
@@ -566,5 +574,40 @@ struct QuizPlayAnalyticsTests {
 
         presenter.onRetakePressed()
         #expect(log.events.filter { $0.eventName == "QuizPlayView_QuizStarted" }.count == 2)
+    }
+}
+
+// MARK: - Missed Questions
+
+@Suite("QuizPlayPresenter — Missed questions")
+@MainActor
+struct QuizPlayMissedQuestionTests {
+
+    @Test("Finishing sends only the missed questions for review and lists them")
+    func missedQuestionsAreReviewed() {
+        let harness = makeHarness()
+        harness.interactor.reviewCardCount = 2
+        let missedIds = harness.presenter.questions.dropFirst(3).map(\.id)
+
+        playThrough(harness.presenter, correctCount: 3)
+
+        #expect(Set(harness.interactor.missedQuestionIds) == Set(missedIds))
+        #expect(harness.presenter.missedQuestions.map(\.id) == Array(missedIds))
+        #expect(harness.presenter.reviewCardCount == 2)
+        #expect(harness.interactor.mockLog.hasEvent(named: "QuizPlayView_MissedCards_Reviewed"))
+    }
+
+    @Test("A perfect score reviews nothing, and a retake clears the last result")
+    func perfectAndRetake() {
+        let harness = makeHarness()
+        harness.interactor.reviewCardCount = 1
+        playThrough(harness.presenter, correctCount: 0)
+        harness.presenter.onRetakePressed()
+        #expect(harness.presenter.reviewCardCount == 0)
+        #expect(harness.presenter.missedQuestions.isEmpty)
+
+        playThrough(harness.presenter, correctCount: harness.presenter.total)
+        #expect(harness.presenter.reviewCardCount == 0)
+        #expect(!harness.interactor.mockLog.hasEvent(named: "QuizPlayView_MissedCards_Fail"))
     }
 }

@@ -61,6 +61,17 @@ class DecksPresenter {
         interactor.trackEvent(event: Event.sortOptionSelected(option: option))
     }
 
+    func onImportPressed() {
+        interactor.trackEvent(event: Event.onImportPressed)
+
+        guard canCreateDeck else {
+            interactor.trackEvent(event: Event.onAddDeckLimitHit)
+            router.showPaywallView(delegate: PaywallDelegate(source: "decks_import_deck_limit"))
+            return
+        }
+        router.showImportDeckView()
+    }
+
     func onAddDeckPressed() {
         interactor.trackEvent(event: Event.onAddDeckPressed)
 
@@ -133,6 +144,7 @@ extension DecksPresenter {
         case onAppear(delegate: DecksDelegate)
         case onDisappear(delegate: DecksDelegate)
         case onAddDeckPressed
+        case onImportPressed
         case onDeckPressed(deck: DeckModel)
         case onDeleteDeckPressed(deck: DeckModel)
         case onDeleteDeckSuccess(deckId: String)
@@ -148,6 +160,7 @@ extension DecksPresenter {
             case .onFirstAppear:            return "DecksView_FirstAppear"
             case .onAppear:                 return "DecksView_Appear"
             case .onDisappear:              return "DecksView_Disappear"
+            case .onImportPressed:          return "DecksView_Import_Pressed"
             case .onAddDeckPressed:         return "DecksView_AddDeck_Pressed"
             case .onDeckPressed:            return "DecksView_Deck_Pressed"
             case .onDeleteDeckPressed:      return "DecksView_DeleteDeck_Pressed"
@@ -206,8 +219,8 @@ private extension Array where Element == DeckModel {
             return sorted { $0.name.lowercased() < $1.name.lowercased() }
         case .mostDue:
             return sorted { lhs, rhs in
-                let lhsDue = lhs.flashcards.filter { $0.isLearned && $0.isDue }.count
-                let rhsDue = rhs.flashcards.filter { $0.isLearned && $0.isDue }.count
+                let lhsDue = lhs.dueCount
+                let rhsDue = rhs.dueCount
                 if lhsDue != rhsDue { return lhsDue > rhsDue }
                 return lhs.name.lowercased() < rhs.name.lowercased()
             }

@@ -50,6 +50,11 @@ struct DecksView: View {
                         .accessibilityLabel("Sort decks, \(presenter.sortOption.title)")
                 }
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Import Cards", systemImage: "square.and.arrow.down") {
+                    presenter.onImportPressed()
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 addButton
             }
@@ -80,6 +85,9 @@ struct DecksView: View {
                 presenter.onAddDeckPressed()
             }
             .buttonStyle(.borderedProminent)
+            Button("Import Cards") {
+                presenter.onImportPressed()
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 60)
@@ -101,7 +109,7 @@ struct DecksView: View {
     }
 
     private func deckRow(deck: DeckModel) -> some View {
-        let dueCount = deck.flashcards.filter { $0.isLearned && $0.isDue }.count
+        let dueCount = deck.dueCount
         let cardCount = "\(deck.flashcards.count) \(deck.flashcards.count == 1 ? "card" : "cards")"
         let summary = dueCount > 0 ? "\(cardCount) · \(dueCount) due" : cardCount
 

@@ -335,6 +335,17 @@ struct CreateDeckView: View {
                     .accessibilityIdentifier("SourceTextEditor")
             case .pdf:
                 pdfUploadContent
+            case .scan:
+                ScanNotesView(
+                    isUnlocked: presenter.isScanUnlocked,
+                    isReading: presenter.isReadingScan,
+                    characterCount: presenter.scannedCharacterCount,
+                    errorMessage: presenter.scanError,
+                    onPagesSelected: { presenter.onScanPagesSelected($0) },
+                    onScanFailed: { presenter.onScanFailed($0) },
+                    onUnlockPressed: { presenter.onScanUnlockPressed() },
+                    onClearPressed: { presenter.onScanCleared() }
+                )
             }
         } header: {
             Text("Source Text")

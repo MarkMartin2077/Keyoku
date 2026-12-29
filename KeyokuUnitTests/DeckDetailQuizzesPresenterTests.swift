@@ -113,6 +113,9 @@ private final class MockQuizDeckInteractor: DeckDetailInteractor {
     func generateFlashcards(from text: String, count: Int, avoiding existingQuestions: [String]) -> AsyncThrowingStream<GenerationEvent, Error> {
         AsyncThrowingStream { $0.finish() }
     }
+    var isPremium: Bool { false }
+    func recognizeText(in pages: [Data]) async throws -> String { "" }
+    func exportFile(for deck: DeckModel, format: CardExportFormat) throws -> URL { URL(filePath: "/tmp/cards") }
     func extractPDFText(from url: URL) async throws -> (text: String, pageCount: Int) {
         throw PDFExtractionError.unreadable
     }
@@ -150,6 +153,8 @@ private final class MockQuizDeckRouter: DeckDetailRouter {
         onDeckActionConfirmed = onConfirm
     }
 
+    func showPaywallView(delegate: PaywallDelegate) {}
+    func showSourceTextView(deck: DeckModel) {}
     func dismissScreen() {
         dismissCount += 1
     }

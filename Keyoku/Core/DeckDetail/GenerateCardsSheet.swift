@@ -107,6 +107,20 @@ struct GenerateCardsSheet: View {
                     .frame(minHeight: 150)
             case .pdf:
                 pdfUploadContent
+            case .scan:
+                ScanNotesView(
+                    isUnlocked: presenter.isScanUnlocked,
+                    isReading: presenter.isReadingScan,
+                    characterCount: presenter.scannedCharacterCount,
+                    errorMessage: presenter.scanError,
+                    onPagesSelected: { presenter.onScanPagesSelected($0) },
+                    onScanFailed: { presenter.onScanFailed($0) },
+                    onUnlockPressed: { 
+                        presenter.onScanUnlockPressed()
+                        dismiss()
+                    },
+                    onClearPressed: { presenter.onScanCleared() }
+                )
             }
 
             if presenter.sourceTextTooShort {

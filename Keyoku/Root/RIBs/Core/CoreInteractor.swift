@@ -17,6 +17,8 @@ struct CoreInteractor: GlobalInteractor {
     private let streakManager: StreakManager
     private let flashcardGenerationManager: FlashcardGenerationManager
     private let quizGenerationManager: QuizGenerationManager
+    private let textScanManager: TextScanManager
+    private let cardFileManager: CardFileManager
 
     init(container: DependencyContainer) {
         guard
@@ -34,7 +36,9 @@ struct CoreInteractor: GlobalInteractor {
             let spotlightManager = container.resolve(SpotlightManager.self),
             let streakManager = container.resolve(StreakManager.self, key: Dependencies.streakConfiguration.streakKey),
             let flashcardGenerationManager = container.resolve(FlashcardGenerationManager.self),
-            let quizGenerationManager = container.resolve(QuizGenerationManager.self)
+            let quizGenerationManager = container.resolve(QuizGenerationManager.self),
+            let textScanManager = container.resolve(TextScanManager.self),
+            let cardFileManager = container.resolve(CardFileManager.self)
         else {
             fatalError("CoreInteractor: One or more managers not registered in DependencyContainer. Check Dependencies.swift initialization.")
         }
@@ -54,6 +58,8 @@ struct CoreInteractor: GlobalInteractor {
         self.streakManager = streakManager
         self.flashcardGenerationManager = flashcardGenerationManager
         self.quizGenerationManager = quizGenerationManager
+        self.textScanManager = textScanManager
+        self.cardFileManager = cardFileManager
     }
     
     // MARK: APP STATE
@@ -432,6 +438,14 @@ struct CoreInteractor: GlobalInteractor {
         try quizManager.recordAttempt(quizId: quizId, score: score, total: total)
     }
 
+    /// Brings the cards behind missed questions forward to now, so they come up in the next review.
+    /// Returns how many of the deck's cards cover the missed questions and are ready to review.
+    func reviewCardsSooner(forMissedQuestions questions: [QuizQuestionModel], deckId: String) throws -> Int {
+        guard let deck = getDeck(id: deckId) else { return 0 }
+        let cardIds = QuizCardMatcher.cardIds(for: questions, in: deck.flashcards)
+        return try flashcardManager.makeCardsDue(ids: cardIds, inDeckId: deckId)
+    }
+
     func deleteQuiz(id: String) throws {
         try quizManager.deleteQuiz(id: id)
     }
@@ -466,6 +480,22 @@ struct CoreInteractor: GlobalInteractor {
 
     func extractPDFText(from url: URL) async throws -> (text: String, pageCount: Int) {
         try await flashcardGenerationManager.extractPDFText(from: url)
+    }
+
+    // MARK: TextScanManager
+
+    func recognizeText(in pages: [Data]) async throws -> String {
+        try await textScanManager.recognizeText(in: pages)
+    }
+
+    // MARK: CardFileManager
+
+    func readCards(from url: URL) async throws -> ImportedCards {
+        try await cardFileManager.readCards(from: url)
+    }
+
+    func exportFile(for deck: DeckModel, format: CardExportFormat) throws -> URL {
+        try cardFileManager.exportFile(for: deck, format: format)
     }
 
     // MARK: SpotlightManager
@@ -630,7 +660,7 @@ struct CoreInteractor: GlobalInteractor {
     func rescheduleStudyReminders() {
         let flashcards = flashcardManager.decks.flatMap(\.flashcards)
         pushManager.schedulePushNotificationsForTheNextWeek(
-            dueCount: flashcards.filter { $0.isLearned && $0.isDue }.count,
+            dueCount: flashcards.filter(\.isDue).count,
             stillLearningCount: flashcards.filter { !$0.isLearned }.count
         )
     }

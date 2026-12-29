@@ -131,6 +131,23 @@ struct QuizPlayView: View {
     // MARK: - Results
 
     private var resultsView: some View {
+        ScrollView {
+            resultsContent
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .defaultScrollAnchor(.center, for: .alignment)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            resultsButtons
+        }
+        .overlay {
+            if presenter.isPerfect {
+                ConfettiView()
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    private var resultsContent: some View {
         VStack(spacing: 20) {
             QuizScoreRingView(
                 score: presenter.score,
@@ -150,41 +167,45 @@ struct QuizPlayView: View {
                 streakLine
             }
 
-            VStack(spacing: 12) {
-                Text("Retake")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14)
-                            .fill(presenter.deckColor.color)
-                    )
-                    .anyButton(.press) {
-                        presenter.onRetakePressed()
-                    }
-                    .accessibilityIdentifier("QuizRetakeButton")
-
-                Text("Done")
-                    .font(.headline)
-                    .foregroundStyle(presenter.deckColor.color)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity)
-                    .anyButton(.press) {
-                        presenter.onDonePressed()
-                    }
-                    .accessibilityIdentifier("QuizDoneButton")
-            }
-            .padding(.top, 16)
+            QuizMissedQuestionsView(
+                items: presenter.missedQuestions.map {
+                    .init(id: $0.id, question: $0.question, correctAnswer: $0.correctAnswer)
+                },
+                reviewCardCount: presenter.reviewCardCount
+            )
         }
         .padding(32)
-        .frame(maxHeight: .infinity)
-        .overlay {
-            if presenter.isPerfect {
-                ConfettiView()
-                    .allowsHitTesting(false)
-            }
+    }
+
+    private var resultsButtons: some View {
+        VStack(spacing: 12) {
+            Text("Retake")
+                .font(.headline)
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(presenter.deckColor.color)
+                )
+                .anyButton(.press) {
+                    presenter.onRetakePressed()
+                }
+                .accessibilityIdentifier("QuizRetakeButton")
+
+            Text("Done")
+                .font(.headline)
+                .foregroundStyle(presenter.deckColor.color)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
+                .anyButton(.press) {
+                    presenter.onDonePressed()
+                }
+                .accessibilityIdentifier("QuizDoneButton")
         }
+        .padding(.horizontal, 32)
+        .padding(.vertical, 12)
+        .background(.bar)
     }
 
     @ViewBuilder

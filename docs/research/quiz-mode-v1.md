@@ -1,6 +1,6 @@
 # Quiz mode v1: agreed design
 
-Outcome of the quiz mode grilling session, updated with the decisions from the [Quiz mode v1 map](https://github.com/MarkMartin2077/Keyoku/issues/3). Terms are defined in `GLOSSARY.md`. The hard-to-reverse decisions are recorded in `docs/adr/0001-quizzes-only-from-source-text.md`, `docs/adr/0002-quizzes-do-not-affect-card-scheduling.md` and `docs/adr/0003-quizzes-stored-flat-beside-decks.md`.
+Outcome of the quiz mode grilling session, updated with the decisions from the [Quiz mode v1 map](https://github.com/MarkMartin2077/Keyoku/issues/3). Terms are defined in `GLOSSARY.md`. The hard-to-reverse decisions are recorded in `docs/adr/0001-quizzes-only-from-source-text.md`, `docs/adr/0002-quizzes-do-not-affect-card-scheduling.md` (since superseded by `docs/adr/0004-missed-quiz-questions-bring-reviews-forward.md`) and `docs/adr/0003-quizzes-stored-flat-beside-decks.md`.
 
 Inspiration: Paul Hudson's iOS 27 "Questionable" tutorial (Foundation Models + Private Cloud Compute).
 

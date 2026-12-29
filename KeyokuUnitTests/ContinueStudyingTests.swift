@@ -43,6 +43,9 @@ private class MockDeckDetailInteractor: DeckDetailInteractor {
     func generateFlashcards(from text: String, count: Int, avoiding existingQuestions: [String]) -> AsyncThrowingStream<GenerationEvent, Error> {
         AsyncThrowingStream { $0.finish(throwing: GenerationFailure.modelUnavailable) }
     }
+    var isPremium: Bool { false }
+    func recognizeText(in pages: [Data]) async throws -> String { "" }
+    func exportFile(for deck: DeckModel, format: CardExportFormat) throws -> URL { URL(filePath: "/tmp/cards") }
     func extractPDFText(from url: URL) async throws -> (text: String, pageCount: Int) {
         throw PDFExtractionError.unreadable
     }
@@ -77,6 +80,8 @@ private struct MockDeckDetailRouter: DeckDetailRouter {
     func showPracticeView(deck: DeckModel, cardLimit: Int?) {}
     func showReviewDueView(deck: DeckModel) {}
     func dismissScreen() {}
+    func showPaywallView(delegate: PaywallDelegate) {}
+    func showSourceTextView(deck: DeckModel) {}
     func showDeleteDeckAlert(deckName: String, onConfirm: @escaping @MainActor @Sendable () -> Void) {}
     func showResetProgressAlert(onConfirm: @escaping @MainActor @Sendable () -> Void) {}
     func showQuizPlayView(quiz: QuizModel, deckColor: DeckColor) {}

@@ -31,6 +31,7 @@ enum QuizPrompt {
         Spread the questions across the whole text instead of focusing on one part.
 
         CRITICAL RULES:
+        - Write every question, answer and explanation in the language of the source text.
         - Each question has exactly one correct answer and exactly three wrong answers.
         - Wrong answers must be plausible but clearly wrong according to the text.
         - Wrong answers must all differ from each other and from the correct answer.
@@ -58,7 +59,7 @@ enum QuizPrompt {
     static func titlePrompt(questions: [String]) -> String {
         """
         Write a title of at most six words for a quiz with these questions. \
-        Name the topic. Don't use quotation marks.
+        Name the topic. Write it in the language of the questions. Don't use quotation marks.
 
         Questions:
         \(questions.map { "- \($0)" }.joined(separator: "\n"))

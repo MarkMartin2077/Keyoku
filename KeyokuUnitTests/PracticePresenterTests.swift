@@ -201,3 +201,26 @@ struct PracticePresenterTests {
         #expect(!presenter.canUndo)
     }
 }
+
+// MARK: - Sessions Across Decks
+
+@Suite("PracticePresenter — Sessions across decks")
+@MainActor
+struct PracticeSessionTests {
+
+    @Test("Study Now offers to keep going while cards are left, then stops offering")
+    func keepStudying() {
+        let deck = DeckModel(deckId: deckId, name: "Test Deck", sourceText: "", flashcards: makeCards(StudyQueue.sessionSize + 1))
+        let interactor = MockPracticeInteractor(decks: [deck])
+        let presenter = PracticePresenter(interactor: interactor, router: MockPracticeRouter(), session: .studyNow, decks: [deck])
+
+        #expect(presenter.flashcards.count == StudyQueue.sessionSize)
+        for _ in 0..<StudyQueue.sessionSize { presenter.onCardSwiped(isLearned: true) }
+        #expect(presenter.practiceAgainTitle == "Keep Studying")
+
+        presenter.onPracticeAgainPressed()
+        #expect(presenter.flashcards.count == 1)
+        presenter.onCardSwiped(isLearned: true)
+        #expect(presenter.practiceAgainTitle == nil)
+    }
+}

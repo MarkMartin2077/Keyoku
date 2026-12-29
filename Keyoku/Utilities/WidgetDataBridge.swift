@@ -9,35 +9,25 @@ import WidgetKit
 
 enum WidgetDataBridge {
 
+    /// Hands the widget what it needs from the decks. An empty array clears it, as when signing out.
     static func update(decks: [DeckModel]) {
-        let recentDecks = decks
-            .sorted { $0.createdAt > $1.createdAt }
-            .prefix(3)
-            .map { deck in
-                WidgetDeckItem(
-                    id: deck.deckId,
-                    name: deck.name,
-                    colorRawValue: deck.color.rawValue,
-                    cardCount: deck.flashcards.count,
-                    createdAt: deck.createdAt
-                )
-            }
-
-        let totalCards = decks.reduce(0) { $0 + $1.flashcards.count }
-
-        let widgetData = WidgetData(
-            deckCount: decks.count,
-            totalCardCount: totalCards,
-            recentDecks: Array(recentDecks),
-            updatedAt: .now
-        )
-
-        WidgetDataStore.save(widgetData)
+        guard WidgetDataStore.save(widgetData(for: decks)) else { return }
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    static func clear() {
-        WidgetDataStore.clear()
-        WidgetCenter.shared.reloadAllTimelines()
+    static func widgetData(for decks: [DeckModel]) -> WidgetData {
+        let cards = decks.flatMap(\.flashcards)
+        let recentDecks = decks
+            .sorted { ($0.lastStudiedAt ?? $0.createdAt) > ($1.lastStudiedAt ?? $1.createdAt) }
+            .prefix(3)
+            .map { WidgetDeckItem(id: $0.deckId, name: $0.name, color: $0.color, cardCount: $0.flashcards.count) }
+
+        return WidgetData(
+            deckCount: decks.count,
+            newCardCount: cards.filter(\.isNew).count,
+            // Cards learned before review dates existed are due straight away.
+            dueDates: cards.filter { !$0.isNew }.map { $0.dueDate ?? .distantPast }.sorted(),
+            recentDecks: Array(recentDecks)
+        )
     }
 }

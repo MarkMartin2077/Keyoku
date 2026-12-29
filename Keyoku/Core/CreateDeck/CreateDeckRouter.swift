@@ -10,6 +10,7 @@ import SwiftUI
 @MainActor
 protocol CreateDeckRouter: GlobalRouter {
     func dismiss()
+    func showPaywallView(delegate: PaywallDelegate)
 }
 
 extension CoreRouter: CreateDeckRouter {

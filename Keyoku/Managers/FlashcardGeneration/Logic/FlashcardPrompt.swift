@@ -47,6 +47,7 @@ enum FlashcardPrompt {
         - Key facts and their significance as presented in the text
 
         CRITICAL RULES:
+        - Write every question and answer in the language of the source text.
         - Every answer MUST be a complete, substantive response (at least 1-2 sentences).
         - NEVER leave an answer incomplete, truncated, or cut off mid-sentence.
         - If you cannot provide a full answer for a card, omit that card entirely.

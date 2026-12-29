@@ -12,6 +12,8 @@ struct SessionCompleteView: View {
     let stillLearningCount: Int
     let newStreakCount: Int
     let nextReviewLabel: String?
+    /// `nil` hides the button, when there is nothing left to study.
+    let practiceAgainTitle: String?
     let deckColor: Color
     let onPracticeAgainPressed: () -> Void
     let onDonePressed: () -> Void
@@ -131,30 +133,23 @@ struct SessionCompleteView: View {
 
             // Buttons
             VStack(spacing: 12) {
-                Text("Practice Again")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .foregroundStyle(.white)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(deckColor)
-                    )
-                    .padding(.horizontal, 24)
-                    .anyButton(.press) {
-                        onPracticeAgainPressed()
-                    }
+                if let practiceAgainTitle {
+                    primaryButton(practiceAgainTitle, onTap: onPracticeAgainPressed)
 
-                Text("Done")
-                    .font(.headline)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 24)
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
-                    .anyButton(.press) {
-                        onDonePressed()
-                    }
-                    .accessibilityIdentifier("DoneButton")
+                    Text("Done")
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 24)
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
+                        .anyButton(.press) {
+                            onDonePressed()
+                        }
+                        .accessibilityIdentifier("DoneButton")
+                } else {
+                    primaryButton(String(localized: "Done"), onTap: onDonePressed)
+                        .accessibilityIdentifier("DoneButton")
+                }
             }
             .opacity(showButtons ? 1.0 : 0.0)
             .offset(y: showButtons ? 0 : 16)
@@ -162,6 +157,22 @@ struct SessionCompleteView: View {
 
             Spacer().frame(height: 24)
         }
+    }
+
+    private func primaryButton(_ title: String, onTap: @escaping () -> Void) -> some View {
+        Text(title)
+            .font(.headline)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .foregroundStyle(.white)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(deckColor)
+            )
+            .padding(.horizontal, 24)
+            .anyButton(.press) {
+                onTap()
+            }
     }
 
     // MARK: - Icon
@@ -288,6 +299,7 @@ struct SessionCompleteView: View {
         stillLearningCount: 0,
         newStreakCount: 7,
         nextReviewLabel: "Tomorrow",
+        practiceAgainTitle: "Practice Again",
         deckColor: .blue,
         onPracticeAgainPressed: { },
         onDonePressed: { }
@@ -300,6 +312,7 @@ struct SessionCompleteView: View {
         stillLearningCount: 4,
         newStreakCount: 0,
         nextReviewLabel: "In 3 days",
+        practiceAgainTitle: "Practice Again",
         deckColor: .purple,
         onPracticeAgainPressed: { },
         onDonePressed: { }
@@ -312,6 +325,7 @@ struct SessionCompleteView: View {
         stillLearningCount: 2,
         newStreakCount: 0,
         nextReviewLabel: nil,
+        practiceAgainTitle: nil,
         deckColor: .teal,
         onPracticeAgainPressed: { },
         onDonePressed: { }
