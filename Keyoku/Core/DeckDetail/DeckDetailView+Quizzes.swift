@@ -23,9 +23,11 @@ extension DeckDetailView {
                     )
                 }
             case .needsMoreSource:
-                quizExplanation(String(localized: "Add more source text to make a quiz. Quizzes need at least \(presenter.minQuizSourceLength.formatted()) characters of source text."))
+                quizExplanation(String(localized: "This deck's source text is too short for a quiz. Quizzes need at least \(presenter.minQuizSourceLength.formatted()) characters."))
+                addSourceTextButton
             case .handMade:
-                quizExplanation(String(localized: "Quizzes are made from a deck's source text. This deck was made by hand, so it has no source text to quiz you on."))
+                quizExplanation(String(localized: "Quizzes are made from a deck's source text, and this deck doesn't have any yet. Add your notes to make one."))
+                addSourceTextButton
             }
         } header: {
             Text("Quizzes")
@@ -76,6 +78,13 @@ extension DeckDetailView {
         }
         .scrollIndicators(.hidden)
         .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+    }
+
+    private var addSourceTextButton: some View {
+        Button("Add Source Text", systemImage: "text.badge.plus") {
+            presenter.onSourceTextPressed()
+        }
+        .accessibilityIdentifier("AddSourceTextButton")
     }
 
     private func quizExplanation(_ text: String) -> some View {

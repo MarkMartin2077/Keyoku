@@ -21,12 +21,13 @@ import SwiftUI
 class DeckDetailPresenter {
 
     enum SourceInputMode: String, CaseIterable {
-        case text, pdf
+        case text, pdf, scan
 
         var displayName: String {
             switch self {
             case .text: return String(localized: "Paste Text")
             case .pdf: return String(localized: "Upload PDF")
+            case .scan: return String(localized: "Scan Notes")
             }
         }
     }
@@ -60,8 +61,8 @@ class DeckDetailPresenter {
         let cards = deck?.flashcards ?? []
         let now = Date()
         return cards.sorted { lhs, rhs in
-            let lhsDue = lhs.dueDate.map { $0 <= now } ?? false
-            let rhsDue = rhs.dueDate.map { $0 <= now } ?? false
+            let lhsDue = lhs.isDue(at: now)
+            let rhsDue = rhs.isDue(at: now)
             if lhsDue != rhsDue { return lhsDue }
             switch (lhs.dueDate, rhs.dueDate) {
             case (nil, nil):                        return false
@@ -92,10 +93,7 @@ class DeckDetailPresenter {
     }
 
     var dueCount: Int {
-        flashcards.filter { card in
-            guard let dueDate = card.dueDate else { return false }
-            return dueDate <= Date()
-        }.count
+        deck?.dueCount ?? 0
     }
 
     var hasSRSData: Bool {
@@ -103,7 +101,7 @@ class DeckDetailPresenter {
     }
 
     var hasDueReview: Bool {
-        hasSRSData && dueCount > 0
+        dueCount > 0
     }
 
     // MARK: - Session Setup State
@@ -139,6 +137,15 @@ class DeckDetailPresenter {
     var pdfPageCount: Int?
     var isExtractingPDF: Bool = false
     var pdfError: String?
+
+    // Scanned notes
+    var isReadingScan: Bool = false
+    var scannedCharacterCount: Int?
+    var scanError: String?
+    var showsPaywallAfterGenerateSheet: Bool = false
+
+    /// The file of exported cards waiting in the share sheet.
+    var exportedFile: ExportedFile?
 
     var isGeneratingCards: Bool = false
     var isGenerationComplete: Bool = false
@@ -259,47 +266,6 @@ class DeckDetailPresenter {
         try? interactor.updateDeck(stamped)
 
         router.showReviewDueView(deck: deck)
-    }
-
-    func onResetLearnedStatus() {
-        interactor.trackEvent(event: Event.onResetLearnedStatus)
-        guard let currentDeck = deck else { return }
-
-        let resetFlashcards = currentDeck.flashcards.map { card in
-            FlashcardModel(
-                flashcardId: card.flashcardId,
-                question: card.question,
-                answer: card.answer,
-                deckId: card.deckId,
-                isLearned: false,
-                repetitions: card.repetitions,
-                interval: card.interval,
-                easeFactor: card.easeFactor,
-                dueDate: card.dueDate,
-                stillLearningCount: card.stillLearningCount
-            )
-        }
-
-        let updatedDeck = DeckModel(
-            deckId: currentDeck.deckId,
-            name: currentDeck.name,
-            color: currentDeck.color,
-            imageUrl: currentDeck.imageUrl,
-            sourceText: currentDeck.sourceText,
-            createdAt: currentDeck.createdAt,
-            flashcards: resetFlashcards,
-            clickCount: currentDeck.clickCount,
-            lastStudiedAt: currentDeck.lastStudiedAt
-        )
-
-        do {
-            try interactor.updateDeck(updatedDeck)
-            interactor.trackEvent(event: Event.onResetLearnedStatusSuccess(cardCount: resetFlashcards.count))
-            interactor.playHaptic(option: .medium)
-        } catch {
-            interactor.trackEvent(event: Event.onResetLearnedStatusFail(error: error))
-            router.showAlert(error: error)
-        }
     }
 
     // MARK: - Manual Card Management

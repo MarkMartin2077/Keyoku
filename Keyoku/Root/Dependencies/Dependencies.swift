@@ -55,7 +55,7 @@ struct Dependencies {
             purchaseManager = PurchaseManager(service: MockPurchaseService(), logger: logManager)
             appState = AppState(startingModuleId: isSignedIn ? Constants.tabbarModuleId : Constants.onboardingModuleId)
             hapticManager = HapticManager(logger: logManager)
-            flashcardManager = FlashcardManager(services: MockFlashcardServices(), logManager: logManager)
+            flashcardManager = FlashcardManager(services: MockFlashcardServices(), logManager: logManager, onDecksChanged: WidgetDataBridge.update)
             quizManager = QuizManager(services: MockQuizServices(quizzes: isSignedIn ? [QuizModel.mock] : []), logManager: logManager)
             streakManager = StreakManager(services: MockStreakServices(), configuration: Dependencies.streakConfiguration, logger: logManager)
             flashcardGenerationManager = FlashcardGenerationManager(
@@ -78,7 +78,7 @@ struct Dependencies {
             )
             hapticManager = HapticManager(logger: logManager)
             appState = AppState()
-            flashcardManager = FlashcardManager(services: ProductionFlashcardServices(), imageUploadService: FirebaseImageUploadService(), logManager: logManager)
+            flashcardManager = FlashcardManager(services: ProductionFlashcardServices(), imageUploadService: FirebaseImageUploadService(), logManager: logManager, onDecksChanged: WidgetDataBridge.update)
             quizManager = QuizManager(services: ProductionQuizServices(), logManager: logManager)
             streakManager = StreakManager(services: ProdStreakServices(), configuration: Dependencies.streakConfiguration, logger: logManager)
             flashcardGenerationManager = FlashcardGenerationManager(service: ProdFlashcardGenerationService(), logManager: logManager)
@@ -98,7 +98,7 @@ struct Dependencies {
             )
             hapticManager = HapticManager(logger: logManager)
             appState = AppState()
-            flashcardManager = FlashcardManager(services: ProductionFlashcardServices(), imageUploadService: FirebaseImageUploadService(), logManager: logManager)
+            flashcardManager = FlashcardManager(services: ProductionFlashcardServices(), imageUploadService: FirebaseImageUploadService(), logManager: logManager, onDecksChanged: WidgetDataBridge.update)
             quizManager = QuizManager(services: ProductionQuizServices(), logManager: logManager)
             streakManager = StreakManager(services: ProdStreakServices(), configuration: Dependencies.streakConfiguration, logger: logManager)
             flashcardGenerationManager = FlashcardGenerationManager(service: ProdFlashcardGenerationService(), logManager: logManager)
@@ -113,6 +113,8 @@ struct Dependencies {
             quizGenerationService = ProdQuizGenerationService()
         }
         let quizGenerationManager = QuizGenerationManager(service: quizGenerationService, logManager: logManager)
+        let cardFileManager = CardFileManager(logManager: logManager)
+        let textScanManager = TextScanManager(service: ProdTextScanService(), logManager: logManager)
         
         let container = DependencyContainer()
         container.register(AuthManager.self, service: authManager)
@@ -131,6 +133,8 @@ struct Dependencies {
         container.register(StreakManager.self, key: Dependencies.streakConfiguration.streakKey, service: streakManager)
         container.register(FlashcardGenerationManager.self, service: flashcardGenerationManager)
         container.register(QuizGenerationManager.self, service: quizGenerationManager)
+        container.register(TextScanManager.self, service: textScanManager)
+        container.register(CardFileManager.self, service: cardFileManager)
 
         self.container = container
         
@@ -160,6 +164,8 @@ class DevPreview {
         container.register(StreakManager.self, key: Dependencies.streakConfiguration.streakKey, service: streakManager)
         container.register(FlashcardGenerationManager.self, service: flashcardGenerationManager)
         container.register(QuizGenerationManager.self, service: quizGenerationManager)
+        container.register(TextScanManager.self, service: textScanManager)
+        container.register(CardFileManager.self, service: cardFileManager)
         return container
     }
     
@@ -178,6 +184,8 @@ class DevPreview {
     let streakManager: StreakManager
     let flashcardGenerationManager: FlashcardGenerationManager
     let quizGenerationManager: QuizGenerationManager
+    let textScanManager: TextScanManager
+    let cardFileManager = CardFileManager()
 
     init(isSignedIn: Bool = true) {
         self.authManager = AuthManager(service: MockAuthService(user: isSignedIn ? .mock() : nil))
@@ -194,6 +202,7 @@ class DevPreview {
         self.spotlightManager = SpotlightManager()
         self.streakManager = StreakManager(services: MockStreakServices(), configuration: Dependencies.streakConfiguration, logger: nil)
         self.flashcardGenerationManager = FlashcardGenerationManager(service: MockFlashcardGenerationService())
+        self.textScanManager = TextScanManager(service: MockTextScanService())
         self.quizGenerationManager = QuizGenerationManager(service: MockQuizGenerationService())
     }
 

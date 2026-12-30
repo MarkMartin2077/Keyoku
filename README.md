@@ -11,7 +11,14 @@
 ### Flashcards & Decks
 - Create decks with custom colors and cover images
 - Add cards manually or **generate them with AI** — paste text or upload a PDF and Keyoku extracts study cards automatically
+- **Scan paper notes** with the camera or from photos (Premium)
+- Add to a deck's source text later, for more cards and quizzes
+- **Import** CSV, TSV and Anki decks, and **export** cards as a file
 - Edit and delete cards at any time
+
+### Quizzes
+- Multiple-choice quizzes generated from a deck's source text
+- Missed questions bring the matching cards back for review sooner
 
 ### Spaced Repetition (SM-2)
 - Every swipe schedules the card for future review using the SM-2 algorithm
@@ -21,10 +28,15 @@
 - **Review Due** button on each deck lets you focus only on cards scheduled for today
 
 ### Smart Home Screen
+- **Study Now** starts one session across every deck, due cards first
 - Due card badges on deck cards show at a glance how many are ready for review
 - **Review Due** section groups all due cards across every deck
 - **Still Learning** section collects cards you've struggled with, sorted by how often you've missed them
 - Streak indicator keeps your daily study habit visible
+
+### Widget
+- Home Screen and Lock Screen widgets show what is ready to study
+- Built by the `KeyokuWidget` target. Code shared with the app lives in `KeyokuShared/`
 
 ### Study Reminders
 - Toggle daily reminders on or off from Settings
@@ -36,7 +48,7 @@
 
 ### Premium
 - Free tier supports up to 3 or 5 decks (A/B tested)
-- Premium unlocks unlimited decks via in-app subscription
+- Premium unlocks unlimited decks and scanning via in-app subscription
 
 ### Other
 - Spotlight search — find decks without opening the app

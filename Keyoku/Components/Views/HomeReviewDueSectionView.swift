@@ -18,10 +18,14 @@ struct HomeReviewDueSectionView: View {
                     .font(.title3)
                     .fontWeight(.semibold)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
 
                 Image(systemName: "questionmark.circle")
                     .font(.subheadline)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
+                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                    .contentShape(.rect)
+                    .padding(.vertical, -10)
                     .anyButton {
                         onInfoPressed?()
                     }
@@ -35,6 +39,7 @@ struct HomeReviewDueSectionView: View {
                             dueDeckTile(deck: deck)
                         }
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     .scrollTargetLayout()
                 }
                 .scrollTargetBehavior(.viewAligned)
@@ -43,39 +48,16 @@ struct HomeReviewDueSectionView: View {
     }
 
     private func dueDeckTile(deck: DeckModel) -> some View {
-        let dueCount = deck.flashcards.filter { $0.isLearned && $0.isDue }.count
+        let dueCount = deck.dueCount
 
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(deck.name)
-                .font(.headline)
-                .foregroundStyle(.white)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Spacer()
-
-            if dueCount > 0 {
-                Text("\(dueCount) due")
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(.white.opacity(0.25), in: Capsule())
-            }
-        }
-        .padding()
-        .frame(width: 165, height: 110, alignment: .topLeading)
-        .background {
-            RoundedRectangle(cornerRadius: 16)
-                .fill(deck.color.color)
-        }
-        .accessibilityLabel("\(deck.name), \(dueCount) cards due for review")
-        .accessibilityHint("Opens deck detail")
-        .anyButton(.press) {
-            onDeckPressed?(deck)
-        }
+        return DeckTileView(
+            name: deck.name,
+            color: deck.color.color,
+            badge: dueCount > 0 ? "\(dueCount) due" : nil,
+            accessibilityLabel: "\(deck.name), \(dueCount) \(dueCount == 1 ? "card" : "cards") due for review",
+            accessibilityHint: "Opens deck detail",
+            onTap: { onDeckPressed?(deck) }
+        )
     }
 }
 

@@ -18,9 +18,14 @@ struct SettingsView: View {
             }
             legalSection
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.4)
         .navigationTitle("Settings")
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") {
+                    presenter.onDonePressed()
+                }
+            }
+        }
         .onAppear {
             presenter.onViewAppear()
         }
@@ -57,8 +62,7 @@ struct SettingsView: View {
                     .frame(width: 24)
 
                 Text("Version")
-
-                Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text("\(Utilities.appVersion ?? "") (\(Utilities.buildNumber ?? ""))")
                     .foregroundStyle(.secondary)
@@ -102,6 +106,7 @@ private struct RowFormattingViewModifier: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 12)
             .padding(.horizontal, 16)
+            .frame(minHeight: 52)
             .background(colorScheme.backgroundPrimary)
     }
 }

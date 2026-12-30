@@ -11,21 +11,19 @@ struct FirstDeckCelebrationView: View {
 
     let onDismiss: (() -> Void)?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showIcon: Bool = false
     @State private var showTitle: Bool = false
     @State private var showSubtitle: Bool = false
     @State private var showButton: Bool = false
 
-    private var subtitleText: String {
-        let phrases = [
-            "Your learning journey starts now!",
-            "Great things start with a single step!",
-            "You're all set to start studying!",
-            "Time to unlock your potential!",
-            "Knowledge awaits — let's dive in!"
-        ]
-        return phrases[Int.random(in: 0..<phrases.count)]
-    }
+    @State private var subtitleText = [
+        "Your learning journey starts now!",
+        "Great things start with a single step!",
+        "You're all set to start studying!",
+        "Time to unlock your potential!",
+        "Knowledge awaits — let's dive in!"
+    ].randomElement() ?? ""
 
     var body: some View {
         ZStack {
@@ -45,6 +43,8 @@ struct FirstDeckCelebrationView: View {
             }
             .padding(32)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
         .onAppear {
             animateIn()
         }
@@ -62,7 +62,8 @@ struct FirstDeckCelebrationView: View {
                     endPoint: .bottom
                 )
             )
-            .symbolEffect(.bounce, value: showIcon)
+            .symbolEffect(.bounce, value: showIcon && !reduceMotion)
+            .accessibilityHidden(true)
             .scaleEffect(showIcon ? 1.0 : 0.3)
             .opacity(showIcon ? 1.0 : 0.0)
             .animation(.spring(response: 0.6, dampingFraction: 0.5), value: showIcon)
@@ -72,7 +73,7 @@ struct FirstDeckCelebrationView: View {
 
     private var titleLabel: some View {
         Text("First Deck Created!")
-            .font(.system(size: 32, weight: .bold, design: .rounded))
+            .font(.system(.largeTitle, design: .rounded, weight: .bold))
             .foregroundStyle(.white)
             .multilineTextAlignment(.center)
             .scaleEffect(showTitle ? 1.0 : 0.5)
@@ -111,7 +112,6 @@ struct FirstDeckCelebrationView: View {
             }
             .opacity(showButton ? 1.0 : 0.0)
             .animation(.easeIn(duration: 0.3), value: showButton)
-            .accessibilityLabel("Continue")
             .anyButton(.press) {
                 onDismiss?()
             }
@@ -120,6 +120,18 @@ struct FirstDeckCelebrationView: View {
     // MARK: - Animation
 
     private func animateIn() {
+        guard !reduceMotion else {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                showIcon = true
+                showTitle = true
+                showSubtitle = true
+                showButton = true
+            }
+            return
+        }
+
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(200))
             showIcon = true

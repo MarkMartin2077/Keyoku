@@ -19,6 +19,8 @@ extension DeckDetailPresenter {
         pdfFileName = nil
         pdfPageCount = nil
         pdfError = nil
+        scannedCharacterCount = nil
+        scanError = nil
         cardCount = 10
         if unavailableReason == nil {
             interactor.prewarmGeneration()
@@ -34,14 +36,69 @@ extension DeckDetailPresenter {
 
     func onSourceInputModeChanged(_ mode: SourceInputMode) {
         interactor.trackEvent(event: Event.onSourceInputModeChanged(mode: mode.rawValue))
+        let previousMode = sourceInputMode
         sourceInputMode = mode
         pdfError = nil
+        scanError = nil
 
-        if mode == .text {
+        // Text read from a PDF or a scan belongs to that mode, so it doesn't carry over.
+        if previousMode != .text {
             pdfFileName = nil
             pdfPageCount = nil
+            scannedCharacterCount = nil
             sourceText = ""
         }
+    }
+
+    // MARK: - Scanning Notes
+
+    var isScanUnlocked: Bool {
+        interactor.isPremium
+    }
+
+    func onScanPagesSelected(_ pages: [Data]) {
+        interactor.trackEvent(event: Event.onScanSelected(pageCount: pages.count))
+        scanError = nil
+        isReadingScan = true
+
+        Task {
+            defer { isReadingScan = false }
+            do {
+                let text = try await interactor.recognizeText(in: pages)
+                // The learner may have switched to typing or a PDF while the pages were being read.
+                guard sourceInputMode == .scan else { return }
+                sourceText = text
+                scannedCharacterCount = text.count
+                interactor.trackEvent(event: Event.onScanSuccess(textLength: text.count))
+            } catch {
+                onScanFailed(error)
+            }
+        }
+    }
+
+    func onScanFailed(_ error: Error) {
+        interactor.trackEvent(event: Event.onScanFail(error: error))
+        scanError = error.localizedDescription
+    }
+
+    func onScanCleared() {
+        interactor.trackEvent(event: Event.onScanCleared)
+        sourceText = ""
+        scannedCharacterCount = nil
+        scanError = nil
+    }
+
+    /// The paywall can't open over the Generate sheet, so it waits for `onGenerateSheetDismissed`.
+    func onScanUnlockPressed() {
+        interactor.trackEvent(event: Event.onScanUnlockPressed)
+        showsPaywallAfterGenerateSheet = true
+    }
+
+    func onGenerateSheetDismissed() {
+        interactor.trackEvent(event: Event.onGenerateSheetDismissed)
+        guard showsPaywallAfterGenerateSheet else { return }
+        showsPaywallAfterGenerateSheet = false
+        router.showPaywallView(delegate: PaywallDelegate(source: "generate_cards_scan"))
     }
 
     func onPDFFileSelected(result: Result<URL, Error>) {
@@ -134,6 +191,15 @@ extension DeckDetailPresenter {
         isGenerationComplete = false
     }
 
+    /// The deck's source text after generating more cards: the new text is added after the existing text,
+    /// so everything the deck was made from stays available (e.g. for quizzes). Text already in the deck isn't added again.
+    static func combinedSourceText(existing: String, new: String) -> String {
+        let newText = new.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !newText.isEmpty, !existing.contains(newText) else { return existing }
+        guard !existing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return new }
+        return existing + "\n\n" + new
+    }
+
     private func saveGeneratedCards() {
         guard let currentDeck = deck else {
             isGeneratingCards = false
@@ -148,7 +214,7 @@ extension DeckDetailPresenter {
             name: currentDeck.name,
             color: currentDeck.color,
             imageUrl: currentDeck.imageUrl,
-            sourceText: currentDeck.sourceText.isEmpty ? sourceText : currentDeck.sourceText,
+            sourceText: Self.combinedSourceText(existing: currentDeck.sourceText, new: sourceText),
             createdAt: currentDeck.createdAt,
             flashcards: currentDeck.flashcards + newCards,
             clickCount: currentDeck.clickCount,

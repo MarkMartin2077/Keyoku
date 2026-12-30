@@ -32,6 +32,11 @@ class SettingsPresenter {
         interactor.trackEvent(event: Event.onDisappear)
     }
 
+    func onDonePressed() {
+        interactor.trackEvent(event: Event.donePressed)
+        router.dismissScreen()
+    }
+
     func onPrivacyPolicyPressed() {
         interactor.trackEvent(event: Event.privacyPolicyPressed)
 
@@ -77,6 +82,7 @@ extension SettingsPresenter {
     enum Event: LoggableEvent {
         case onAppear
         case onDisappear
+        case donePressed
         case privacyPolicyPressed
         case termsOfServicePressed
         case notificationsStart
@@ -87,6 +93,7 @@ extension SettingsPresenter {
             switch self {
             case .onAppear:              return "SettingsView_Appear"
             case .onDisappear:           return "SettingsView_Disappear"
+            case .donePressed:           return "SettingsView_Done_Pressed"
             case .privacyPolicyPressed:  return "SettingsView_PrivacyPolicy_Pressed"
             case .termsOfServicePressed: return "SettingsView_TermsOfService_Pressed"
             case .notificationsStart:    return "SettingsView_Notifications_Start"

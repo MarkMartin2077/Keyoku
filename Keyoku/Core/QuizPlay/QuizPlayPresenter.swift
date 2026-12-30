@@ -43,8 +43,8 @@ struct QuizPlayFeedback: Identifiable, Equatable {
 }
 
 /// Drives one quiz: shuffles questions and answers for every attempt, locks each answer on the
-/// first tap, scores the attempt, and on finish records the attempt plus a streak event
-/// (no XP, and no change to card scheduling — ADR 0002). Leaving early records nothing.
+/// first tap, scores the attempt, and on finish records the attempt plus a streak event (no XP)
+/// and brings the cards behind missed questions up for review (ADR 0004). Leaving early records nothing.
 @Observable
 @MainActor
 class QuizPlayPresenter {
@@ -60,6 +60,9 @@ class QuizPlayPresenter {
     /// The answer index picked for each question in `questions`, or `nil` while unanswered.
     private(set) var selectedAnswerIndices: [Int?] = []
     private(set) var isFinished: Bool = false
+
+    /// Cards covering this attempt's missed questions that are waiting in the next review.
+    private(set) var reviewCardCount: Int = 0
 
     /// Streak after this attempt's streak event, shown on the end screen.
     private(set) var currentStreak: Int = 0
@@ -101,6 +104,14 @@ class QuizPlayPresenter {
         zip(questions, selectedAnswerIndices).filter { question, selected in
             selected == question.correctAnswerIndex
         }.count
+    }
+
+    /// The questions this attempt got wrong, in the order they were asked.
+    var missedQuestions: [QuizPlayQuestion] {
+        zip(questions, selectedAnswerIndices).compactMap { question, selected in
+            guard let selected, selected != question.correctAnswerIndex else { return nil }
+            return question
+        }
     }
 
     var isPerfect: Bool {
@@ -249,6 +260,7 @@ class QuizPlayPresenter {
         selectedAnswerIndices = Array(repeating: nil, count: questions.count)
         currentIndex = 0
         isFinished = false
+        reviewCardCount = 0
         newStreakCount = 0
     }
 
@@ -258,7 +270,23 @@ class QuizPlayPresenter {
         interactor.trackEvent(event: Event.quizCompleted(quizId: quiz.id, score: score, total: total))
 
         recordAttempt()
+        // Before the streak event, which reschedules reminders from the cards that are due.
+        reviewMissedCards()
         recordStreakEvent()
+    }
+
+    private func reviewMissedCards() {
+        let missedIds = Set(missedQuestions.map(\.id))
+        guard !missedIds.isEmpty else { return }
+        do {
+            reviewCardCount = try interactor.reviewCardsSooner(
+                forMissedQuestions: quiz.questions.filter { missedIds.contains($0.id) },
+                deckId: quiz.deckId
+            )
+            interactor.trackEvent(event: Event.onMissedCardsReviewed(missedCount: missedIds.count, cardCount: reviewCardCount))
+        } catch {
+            interactor.trackEvent(event: Event.onMissedCardsFail(error: error))
+        }
     }
 
     private func recordAttempt() {
@@ -317,6 +345,8 @@ extension QuizPlayPresenter {
         case onRetakePressed(previousScore: Int, total: Int)
         case onDonePressed(score: Int, total: Int)
         case onRecordAttemptFail(error: Error)
+        case onMissedCardsReviewed(missedCount: Int, cardCount: Int)
+        case onMissedCardsFail(error: Error)
         case onStreakEventRecorded(quizId: String)
         case onStreakEventFailed(error: Error)
 
@@ -334,6 +364,8 @@ extension QuizPlayPresenter {
             case .onRetakePressed:          return "QuizPlayView_Retake_Pressed"
             case .onDonePressed:            return "QuizPlayView_Done_Pressed"
             case .onRecordAttemptFail:      return "QuizPlayView_RecordAttempt_Fail"
+            case .onMissedCardsReviewed:    return "QuizPlayView_MissedCards_Reviewed"
+            case .onMissedCardsFail:        return "QuizPlayView_MissedCards_Fail"
             case .onStreakEventRecorded:    return "QuizPlayView_Streak_Recorded"
             case .onStreakEventFailed:      return "QuizPlayView_Streak_Failed"
             }
@@ -366,16 +398,18 @@ extension QuizPlayPresenter {
                 return ["answered_count": answeredCount]
             case .onRetakePressed(previousScore: let score, total: let total), .onDonePressed(score: let score, total: let total):
                 return ["score": score, "total": total]
+            case .onMissedCardsReviewed(missedCount: let missedCount, cardCount: let cardCount):
+                return ["missed_count": missedCount, "card_count": cardCount]
             case .onStreakEventRecorded(quizId: let quizId):
                 return ["quiz_id": quizId]
-            case .onRecordAttemptFail(error: let error), .onStreakEventFailed(error: let error):
+            case .onRecordAttemptFail(error: let error), .onMissedCardsFail(error: let error), .onStreakEventFailed(error: let error):
                 return error.eventParameters
             }
         }
 
         var type: LogType {
             switch self {
-            case .onRecordAttemptFail, .onStreakEventFailed:
+            case .onRecordAttemptFail, .onMissedCardsFail, .onStreakEventFailed:
                 return .severe
             default:
                 return .analytic

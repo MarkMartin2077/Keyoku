@@ -7,7 +7,11 @@ struct StreakCardView: View {
     var todayCompleted: Bool?
     var studiedDaysThisWeek: [Date] = []
 
-    private let weekdayLabels = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    // Both symbol lists start on Sunday in every locale, matching the streak's own week.
+    private let weekdayLabels = Calendar.current.shortStandaloneWeekdaySymbols
+    private let weekdayNames = Calendar.current.standaloneWeekdaySymbols
 
     private var streakCount: Int { currentStreak ?? 0 }
     private var bestStreak: Int { longestStreak ?? 0 }
@@ -35,6 +39,16 @@ struct StreakCardView: View {
 
     private var isFullWeek: Bool {
         completedIndices.count == 7
+    }
+
+    private var headline: String {
+        if isFullWeek { return "Perfect Week!" }
+        return hasStreak ? "\(streakCount)-Day Streak!" : "Start a streak today"
+    }
+
+    private var weekSummary: String {
+        guard !completedIndices.isEmpty else { return "No study days yet this week" }
+        return "Studied " + completedIndices.sorted().map { weekdayNames[$0] }.formatted(.list(type: .and))
     }
 
     var body: some View {
@@ -66,9 +80,10 @@ struct StreakCardView: View {
                 )
                 .shadow(color: isFullWeek ? .orange.opacity(0.6) : .clear, radius: 16, x: 0, y: 4)
                 .symbolEffect(.bounce, value: streakCount)
-                .symbolEffect(.pulse, options: .repeating, isActive: isFullWeek)
+                .symbolEffect(.pulse, options: .repeating, isActive: isFullWeek && !reduceMotion)
+                .accessibilityHidden(true)
 
-            Text(isFullWeek ? "Perfect Week!" : "\(streakCount) Day Streak!")
+            Text(headline)
                 .font(.title3)
                 .fontWeight(.bold)
                 .contentTransition(.numericText())
@@ -77,6 +92,8 @@ struct StreakCardView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
+        .multilineTextAlignment(.center)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Week Progress
@@ -91,6 +108,8 @@ struct StreakCardView: View {
 
             dayLabelsRow
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(weekSummary)
     }
 
     private var progressBar: some View {
@@ -136,9 +155,13 @@ struct StreakCardView: View {
                     .font(.caption2)
                     .fontWeight(index == todayIndex ? .semibold : .regular)
                     .foregroundStyle(index == todayIndex ? .primary : .secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity)
             }
         }
+        // Seven columns can't fit larger text. VoiceOver reads the week as one summary.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func dayDot(index: Int) -> some View {

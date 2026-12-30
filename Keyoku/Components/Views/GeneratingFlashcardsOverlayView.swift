@@ -142,7 +142,7 @@ struct GeneratingFlashcardsOverlayView: View {
             ProgressView()
                 .controlSize(.large)
 
-            Text("Preparing...")
+            Text("Preparing…")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

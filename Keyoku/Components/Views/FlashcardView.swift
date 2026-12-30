@@ -13,38 +13,50 @@ struct FlashcardView: View {
     let answer: String
     var accentColor: Color = .blue
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingAnswer = false
-    @State private var rotation: Double = 0
+
+    /// With Reduce Motion on, the sides cross-fade in place and nothing needs mirroring back.
+    private var isTurnedOver: Bool {
+        showingAnswer && !reduceMotion
+    }
+
+    private var mirrorScale: CGFloat {
+        isTurnedOver ? -1 : 1
+    }
 
     var body: some View {
         cardContent
             .rotation3DEffect(
-                .degrees(rotation),
+                .degrees(isTurnedOver ? 180 : 0),
                 axis: (x: 0, y: 1, z: 0),
                 perspective: 0.5
             )
             .simultaneousGesture(
                 TapGesture()
-                    .onEnded {
-                        withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) {
-                            rotation += 180
-                            showingAnswer.toggle()
-                        }
-                    }
+                    .onEnded { flip() }
             )
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(showingAnswer ? "Answer: \(answer)" : "Question: \(question)")
-            .accessibilityHint("Tap to flip to \(showingAnswer ? "question" : "answer")")
+            .accessibilityHint("Shows the \(showingAnswer ? "question" : "answer")")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { flip() }
             .onChange(of: question) {
                 showingAnswer = false
-                rotation = 0
             }
+    }
+
+    private func flip() {
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.7)) {
+            showingAnswer.toggle()
+        }
     }
 
     private var cardContent: some View {
         ZStack {
             // Card background
             RoundedRectangle(cornerRadius: 20)
-                .fill(.background)
+                .fill(Color(.secondarySystemGroupedBackground))
                 .shadow(color: accentColor.opacity(0.2), radius: 10, y: 5)
                 .overlay {
                     RoundedRectangle(cornerRadius: 20)
@@ -60,59 +72,40 @@ struct FlashcardView: View {
 
             // Card content
             VStack(spacing: 16) {
-                // Label pill
                 Text(showingAnswer ? "Answer" : "Question")
                     .font(.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(
-                        Capsule()
-                            .fill(showingAnswer ? Color.green : accentColor)
-                    )
-                    .scaleEffect(x: showingAnswer ? -1 : 1, y: 1)
-                    .accessibilityHidden(true)
+                    .background((showingAnswer ? Color.green : accentColor).opacity(0.2), in: .capsule)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
 
-                // Main text
-                if showingAnswer {
-                    ScrollView(.vertical) {
-                        Text(answer)
-                            .font(.title3)
-                            .fontWeight(.regular)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .scaleEffect(x: -1, y: 1)
-                    .frame(maxHeight: .infinity)
-                } else {
-                    Text(question)
-                        .font(.title3)
-                        .fontWeight(.bold)
-                        .multilineTextAlignment(.center)
-                        .minimumScaleFactor(0.7)
-                        .frame(maxHeight: .infinity, alignment: .center)
+                ViewThatFits(in: .vertical) {
+                    cardText
+                    ScrollView(.vertical) { cardText }
                 }
+                .frame(maxHeight: .infinity)
 
-                // Tap hint
                 HStack(spacing: 4) {
                     Image(systemName: "hand.tap")
                     Text("Tap to flip")
                 }
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .scaleEffect(x: showingAnswer ? -1 : 1, y: 1)
-                .accessibilityHidden(true)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
+            .scaleEffect(x: mirrorScale, y: 1)
             .padding(24)
         }
-        .containerRelativeFrame([.horizontal, .vertical]) { size, axis in
-            if axis == .horizontal {
-                size * 0.85
-            } else {
-                size * 0.55
-            }
-        }
+    }
+
+    private var cardText: some View {
+        Text(showingAnswer ? answer : question)
+            .font(.title3)
+            .fontWeight(showingAnswer ? .regular : .bold)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
     }
 }
 

@@ -241,25 +241,30 @@ struct WelcomeView: View {
     // MARK: - Policy Links
 
     private var policyLinks: some View {
-        HStack(spacing: 8) {
-            Link(destination: URL(string: Constants.termsOfServiceUrlString)!) {
-                Text("Terms of Service")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                termsLink
+                Circle()
+                    .fill(Color.secondary.opacity(0.3))
+                    .frame(width: 3, height: 3)
+                privacyLink
             }
-            Circle()
-                .fill(Color.secondary.opacity(0.3))
-                .frame(width: 3, height: 3)
-            Link(destination: URL(string: Constants.privacyPolicyUrlString)!) {
-                Text("Privacy Policy")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+            VStack(spacing: 4) {
+                termsLink
+                privacyLink
             }
         }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private var termsLink: some View {
+        Link("Terms of Service", destination: URL(string: Constants.termsOfServiceUrlString)!)
+    }
+
+    private var privacyLink: some View {
+        Link("Privacy Policy", destination: URL(string: Constants.privacyPolicyUrlString)!)
     }
 }
 

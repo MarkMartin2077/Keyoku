@@ -19,10 +19,14 @@ struct HomeStillLearningSectionView: View {
                     .font(.title3)
                     .fontWeight(.semibold)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
 
                 Image(systemName: "questionmark.circle")
                     .font(.subheadline)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
+                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                    .contentShape(.rect)
+                    .padding(.vertical, -10)
                     .anyButton {
                         onInfoPressed?()
                     }
@@ -60,11 +64,13 @@ struct HomeStillLearningSectionView: View {
                         .strokeBorder(Color.secondary.opacity(0.15), lineWidth: 1)
                 }
         }
-        .accessibilityLabel("Practice \(cardCount) still-learning cards across \(deckCount) decks")
-        .accessibilityHint("Starts cross-deck practice session")
         .anyButton(.press) {
             onPressed?()
         }
+        .accessibilityLabel(
+            "Practice \(cardCount) still-learning \(cardCount == 1 ? "card" : "cards") across \(deckCount) \(deckCount == 1 ? "deck" : "decks")"
+        )
+        .accessibilityHint("Starts a practice session")
     }
 }
 

@@ -26,8 +26,12 @@ class PracticePresenter {
     private(set) var flashcards: [FlashcardModel]
     private var cardLimit: Int?
     private var hasRecordedCompletion: Bool = false
-    private var isCrossDeckMode: Bool = false
-    private var crossDeckSourceIds: Set<String> = []
+    /// Set when the session draws cards from several decks.
+    private let session: StudySession?
+    private let sessionDeckIds: [String]
+
+    /// The stored card as it was before each swipe this session, newest last.
+    private var cardsBeforeSwipe: [FlashcardModel] = []
 
     // Swipe state
     private(set) var selectedIndex: Int = 0
@@ -61,13 +65,18 @@ class PracticePresenter {
     }
 
     var canUndo: Bool {
-        selectedIndex > 0
+        !cardsBeforeSwipe.isEmpty
+    }
+
+    /// Shuffling reorders only the cards still to come, so it needs at least two of them.
+    var canShuffle: Bool {
+        flashcards.count - selectedIndex >= 2
     }
 
     /// Human-readable label for the next scheduled review date, derived from the
     /// earliest future `dueDate` across all cards in the deck after this session.
     ///
-    /// Returns `nil` in cross-deck mode, when no deck is found, or when no cards
+    /// Returns `nil` for sessions across decks, when no deck is found, or when no cards
     /// have a future due date (e.g., a brand-new deck with no prior SRS data).
     var nextReviewLabel: String? {
         guard !deckId.isEmpty, let deck = interactor.getDeck(id: deckId) else { return nil }
@@ -81,6 +90,21 @@ class PracticePresenter {
         return "In \(days) days"
     }
 
+    /// Label for the button that starts another round, or `nil` when there's nothing left to study.
+    var practiceAgainTitle: String? {
+        guard !cardsForNextRound.isEmpty else { return nil }
+        return session == .studyNow ? String(localized: "Keep Studying") : String(localized: "Practice Again")
+    }
+
+    private var cardsForNextRound: [FlashcardModel] {
+        if let session {
+            return session.cards(in: sessionDeckIds.compactMap { interactor.getDeck(id: $0) })
+        }
+        guard let deck = interactor.getDeck(id: deckId) else { return flashcards }
+        let cards = isReviewMode ? deck.flashcards.filter(\.isDue) : deck.flashcards
+        return cardLimit.map { Array(cards.prefix($0)) } ?? cards
+    }
+
     var isReminderEnabled: Bool {
         interactor.isReminderEnabled
     }
@@ -92,6 +116,8 @@ class PracticePresenter {
         self.deckName = deck.name
         self.deckColor = deck.color
         self.isReviewMode = dueOnly
+        self.session = nil
+        self.sessionDeckIds = []
         let cards = dueOnly ? deck.flashcards.filter { $0.isDue } : deck.flashcards
         let sorted = cards.sorted { lhs, rhs in
             switch (lhs.isDue, rhs.isDue) {
@@ -107,27 +133,20 @@ class PracticePresenter {
         self.cardLimit = cardLimit
     }
 
-    init(interactor: PracticeInteractor, router: PracticeRouter, crossDeckCards: [FlashcardModel], decks: [DeckModel]) {
+    init(interactor: PracticeInteractor, router: PracticeRouter, session: StudySession, decks: [DeckModel]) {
         self.interactor = interactor
         self.router = router
         self.deckId = ""
-        self.deckName = "Still Learning"
+        self.deckName = session.title
         self.deckColor = .blue
-        self.isReviewMode = false
-        self.isCrossDeckMode = true
-        self.crossDeckSourceIds = Set(decks.map { $0.deckId })
-        self.flashcards = crossDeckCards.sorted { $0.stillLearningCount > $1.stillLearningCount }
+        self.isReviewMode = session == .reviewDue
+        self.session = session
+        self.sessionDeckIds = decks.map(\.deckId)
+        self.flashcards = session.cards(in: decks)
     }
 
     func onViewAppear(delegate: PracticeDelegate) {
         interactor.trackScreenEvent(event: Event.onAppear(delegate: delegate))
-
-        if flashcards.count == 1, !hasRecordedCompletion {
-            hasRecordedCompletion = true
-            interactor.trackEvent(event: Event.onPracticeSessionComplete(deckName: deckName, learnedCount: 0, stillLearningCount: 0, totalCards: 1))
-            interactor.playHaptic(option: .lessonComplete())
-            recordStreakEvent()
-        }
     }
 
     func onViewDisappear(delegate: PracticeDelegate) {
@@ -148,8 +167,7 @@ class PracticePresenter {
             interactor.trackEvent(event: Event.onCardSwipedStillLearning(flashcardId: card.flashcardId))
         }
 
-        // Persist learned status
-        persistLearnedStatus(flashcardId: card.flashcardId, isLearned: isLearned)
+        grade(card: card, isLearned: isLearned)
 
         selectedIndex += 1
 
@@ -177,23 +195,15 @@ class PracticePresenter {
     }
 
     func onUndoPressed() {
-        guard canUndo else { return }
+        guard let cardBeforeSwipe = cardsBeforeSwipe.popLast() else { return }
 
         selectedIndex -= 1
-
-        guard let card = currentCard else { return }
-        let previousIsLearned = cardOffsets[card.flashcardId]
-        cardOffsets.removeValue(forKey: card.flashcardId)
+        cardOffsets.removeValue(forKey: cardBeforeSwipe.flashcardId)
         currentSwipeOffset = 0
         interactor.playHaptic(option: .light)
+        interactor.trackEvent(event: Event.onUndoPressed(flashcardId: cardBeforeSwipe.flashcardId))
 
-        interactor.trackEvent(event: Event.onUndoPressed(flashcardId: card.flashcardId))
-
-        // Revert learned status to what it was before this session
-        let originalIsLearned = card.isLearned
-        if previousIsLearned != nil {
-            persistLearnedStatus(flashcardId: card.flashcardId, isLearned: originalIsLearned)
-        }
+        saveStoredCard(cardBeforeSwipe)
     }
 
     func onStreakCelebrationDismissed() {
@@ -202,15 +212,13 @@ class PracticePresenter {
     }
 
     func onShufflePressed() {
+        guard canShuffle else { return }
         interactor.trackEvent(event: Event.onShufflePressed)
         interactor.playHaptic(option: .medium)
 
         withAnimation(.easeInOut(duration: 0.3)) {
-            flashcards.shuffle()
-            selectedIndex = 0
-            cardOffsets = [:]
+            flashcards[selectedIndex...].shuffle()
             currentSwipeOffset = 0
-            hasRecordedCompletion = false
         }
     }
 
@@ -224,22 +232,12 @@ class PracticePresenter {
         interactor.trackEvent(event: Event.onPracticeAgainPressed)
         interactor.playHaptic(option: .medium)
 
-        if isCrossDeckMode {
-            // Reload still-learning cards from all source decks with updated counts
-            let updatedCards = crossDeckSourceIds
-                .compactMap { interactor.getDeck(id: $0) }
-                .flatMap { $0.flashcards }
-                .filter { !$0.isLearned }
-                .sorted { $0.stillLearningCount > $1.stillLearningCount }
-            flashcards = updatedCards
-        } else if let deck = interactor.getDeck(id: deckId) {
-            let cards = isReviewMode ? deck.flashcards.filter { $0.isDue } : deck.flashcards
-            flashcards = cardLimit.map { Array(cards.prefix($0)) } ?? cards
-        }
+        flashcards = cardsForNextRound
 
         withAnimation(.easeInOut(duration: 0.3)) {
             selectedIndex = 0
             cardOffsets = [:]
+            cardsBeforeSwipe = []
             currentSwipeOffset = 0
             hasRecordedCompletion = false
         }
@@ -306,39 +304,33 @@ class PracticePresenter {
 
     // MARK: - Private
 
-    private func persistLearnedStatus(flashcardId: String, isLearned: Bool) {
-        // Resolve which deck contains this card
-        let resolvedDeckId: String
-        if isCrossDeckMode {
-            guard let card = flashcards.first(where: { $0.flashcardId == flashcardId }),
-                  let cardDeckId = card.deckId else { return }
-            resolvedDeckId = cardDeckId
-        } else {
-            resolvedDeckId = deckId
-        }
+    private func storedDeck(containing card: FlashcardModel) -> DeckModel? {
+        guard let id = session == nil ? deckId : card.deckId else { return nil }
+        return interactor.getDeck(id: id)
+    }
 
-        guard let deck = interactor.getDeck(id: resolvedDeckId) else { return }
+    private func grade(card: FlashcardModel, isLearned: Bool) {
+        let storedCard = storedDeck(containing: card)?.flashcards.first { $0.flashcardId == card.flashcardId }
+        cardsBeforeSwipe.append(storedCard ?? card)
+        guard let storedCard else { return }
 
-        let updatedFlashcards = deck.flashcards.map { card in
-            if card.flashcardId == flashcardId {
-                let rating: SRSRating = isLearned ? .good : .again
-                let srs = SRSCalculator.calculate(card: card, rating: rating)
-                let updatedStillLearningCount = isLearned ? card.stillLearningCount : card.stillLearningCount + 1
-                return FlashcardModel(
-                    flashcardId: card.flashcardId,
-                    question: card.question,
-                    answer: card.answer,
-                    deckId: card.deckId,
-                    isLearned: isLearned,
-                    repetitions: srs.repetitions,
-                    interval: srs.interval,
-                    easeFactor: srs.easeFactor,
-                    dueDate: srs.dueDate,
-                    stillLearningCount: updatedStillLearningCount
-                )
-            }
-            return card
-        }
+        let srs = SRSCalculator.calculate(card: storedCard, rating: isLearned ? .good : .again)
+        saveStoredCard(FlashcardModel(
+            flashcardId: storedCard.flashcardId,
+            question: storedCard.question,
+            answer: storedCard.answer,
+            deckId: storedCard.deckId,
+            isLearned: isLearned,
+            repetitions: srs.repetitions,
+            interval: srs.interval,
+            easeFactor: srs.easeFactor,
+            dueDate: srs.dueDate,
+            stillLearningCount: storedCard.stillLearningCount + (isLearned ? 0 : 1)
+        ))
+    }
+
+    private func saveStoredCard(_ card: FlashcardModel) {
+        guard let deck = storedDeck(containing: card) else { return }
 
         let updatedDeck = DeckModel(
             deckId: deck.deckId,
@@ -347,7 +339,7 @@ class PracticePresenter {
             imageUrl: deck.imageUrl,
             sourceText: deck.sourceText,
             createdAt: deck.createdAt,
-            flashcards: updatedFlashcards,
+            flashcards: deck.flashcards.map { $0.flashcardId == card.flashcardId ? card : $0 },
             clickCount: deck.clickCount,
             lastStudiedAt: deck.lastStudiedAt
         )
@@ -377,8 +369,7 @@ class PracticePresenter {
                     newStreakCount = updatedStreak
                 }
 
-                // Reschedule the next week of reminders with session-aware copy.
-                interactor.schedulePushNotificationsForTheNextWeek(dueCount: 0, stillLearningCount: stillLearningCount)
+                interactor.rescheduleStudyReminders()
             } catch {
                 interactor.trackEvent(event: Event.onStreakEventFailed(error: error))
             }

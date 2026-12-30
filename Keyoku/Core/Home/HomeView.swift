@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftfulUI
-import CoreSpotlight
 
 struct HomeDelegate {
     var eventParameters: [String: Any]? {
@@ -13,6 +12,7 @@ struct HomeView: View {
     @State var presenter: HomePresenter
     let delegate: HomeDelegate
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.launchEvent) private var launchEvent
 
     private var deckCardWidth: CGFloat { sizeClass == .regular ? 200 : 150 }
     private var deckCardHeight: CGFloat { sizeClass == .regular ? 150 : 120 }
@@ -60,17 +60,13 @@ struct HomeView: View {
         .onDisappear {
             presenter.onViewDisappear(delegate: delegate)
         }
-        .onOpenURL { url in
-            presenter.handleDeepLink(url: url)
+        .onChange(of: launchEvent.wrappedValue, initial: true) { _, event in
+            guard let event else { return }
+            launchEvent.wrappedValue = nil
+            presenter.onLaunchEvent(event)
         }
-        .onNotificationReceived(name: .pushNotification) { notification in
-            presenter.handlePushNotificationRecieved(notification: notification)
-        }
-        .onContinueUserActivity(CSSearchableItemActionType) { userActivity in
-            presenter.handleSpotlightActivity(userActivity)
-        }
-        .onNotificationReceived(name: .quickAction) { notification in
-            presenter.handleQuickAction(notification: notification)
+        .onChange(of: presenter.decks.isEmpty) {
+            presenter.onDecksLoaded()
         }
     }
 
@@ -143,6 +139,7 @@ struct HomeView: View {
                 if presenter.greeting != nil {
                     heroSection
                 }
+                studyNowSection
                 recentDecksSection
                 if presenter.useCompactPracticeLayout {
                     if presenter.hasDueDecks || presenter.hasStillLearningCards {
@@ -191,24 +188,27 @@ struct HomeView: View {
         }
     }
 
+    // MARK: - Study Now
+
+    @ViewBuilder
+    private var studyNowSection: some View {
+        let queue = presenter.studyQueue
+        HomeStudyNowCardView(
+            dueCount: queue.dueCount,
+            newCount: queue.newCount,
+            sessionCount: queue.cards.count,
+            nextReviewDate: queue.nextReviewDate,
+            onStudyPressed: { presenter.onStudyNowPressed() }
+        )
+    }
+
     // MARK: - Recent Decks Section
 
     private var recentDecksSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Recent Decks")
-                    .font(.title3)
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                Text("View All")
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                    .foregroundStyle(.accent)
-                    .accessibilityLabel("View all decks")
-                    .anyButton(.press) {
-                        presenter.onViewAllDecksPressed()
-                    }
+            ViewThatFits(in: .horizontal) {
+                HStack { recentDecksHeader }
+                VStack(alignment: .leading, spacing: 4) { recentDecksHeader }
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -217,66 +217,48 @@ struct HomeView: View {
                         deckCard(deck: deck)
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .scrollTargetLayout()
             }
             .scrollTargetBehavior(.viewAligned)
         }
     }
 
+    @ViewBuilder
+    private var recentDecksHeader: some View {
+        Text("Recent Decks")
+            .font(.title3)
+            .fontWeight(.semibold)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+
+        Text("View All")
+            .font(.subheadline)
+            .fontWeight(.medium)
+            .foregroundStyle(.accent)
+            .anyButton(.press) {
+                presenter.onViewAllDecksPressed()
+            }
+            .accessibilityLabel("View all decks")
+    }
+
     private func deckCard(deck: DeckModel) -> some View {
-        let dueCount = deck.flashcards.filter { card in
-            guard let dueDate = card.dueDate else { return false }
-            return dueDate <= Date()
-        }.count
+        let dueCount = deck.dueCount
+        let cardCount = "\(deck.flashcards.count) \(deck.flashcards.count == 1 ? "card" : "cards")"
+        let badge = dueCount > 0 ? "\(dueCount) due" : nil
 
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(deck.name)
-                .font(.headline)
-                .foregroundStyle(.white)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-
-            Spacer()
-
-            HStack(spacing: 6) {
-                Text("\(deck.flashcards.count) card\(deck.flashcards.count == 1 ? "" : "s")")
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.8))
-
-                if dueCount > 0 {
-                    Text("\(dueCount) due")
-                        .font(.caption)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(.white.opacity(0.2), in: Capsule())
-                }
-            }
-        }
-        .padding()
-        .frame(width: deckCardWidth, height: deckCardHeight, alignment: .topLeading)
-        .background {
-            ZStack {
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(deck.color.color)
-
-                if let imageUrl = deck.displayImageUrlString {
-                    ImageLoaderView(urlString: imageUrl)
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: deckCardWidth, height: deckCardHeight)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-
-                    RoundedRectangle(cornerRadius: 16)
-                        .fill(.black.opacity(0.35))
-                }
-            }
-        }
-        .accessibilityLabel("\(deck.name), \(deck.flashcards.count) \(deck.flashcards.count == 1 ? "card" : "cards")")
-        .accessibilityHint("Opens deck")
-        .anyButton(.press) {
-            presenter.onDeckPressed(deck: deck)
-        }
+        return DeckTileView(
+            name: deck.name,
+            color: deck.color.color,
+            imageUrl: deck.displayImageUrlString,
+            detail: cardCount,
+            badge: badge,
+            width: deckCardWidth,
+            minHeight: deckCardHeight,
+            accessibilityLabel: [deck.name, cardCount, badge].compactMap { $0 }.joined(separator: ", "),
+            accessibilityHint: "Opens deck",
+            onTap: { presenter.onDeckPressed(deck: deck) }
+        )
     }
 
     // MARK: - Dev Settings
@@ -331,9 +313,9 @@ extension CoreRouter {
         }
     }
 
-    func showCrossDeckPracticeView(cards: [FlashcardModel], decks: [DeckModel]) {
-        let delegate = PracticeDelegate(crossDeckCards: cards, crossDeckSource: decks)
-        router.showScreen(.sheet) { router in
+    func showCrossDeckPracticeView(session: StudySession, decks: [DeckModel]) {
+        let delegate = PracticeDelegate(session: session, decks: decks)
+        router.showScreen(.fullScreenCover) { router in
             builder.crossDeckPracticeView(router: router, delegate: delegate)
         }
     }

@@ -119,7 +119,7 @@ struct OnboardingCompletedView: View {
         OnboardingPageView(
             illustration: AnyView(page1Illustration),
             title: String(localized: "Create with Intelligence"),
-            subtitle: String(localized: "Generate flashcards instantly from any text using on-device AI. Just paste your notes or upload a PDF and let Keyoku do the rest.")
+            subtitle: String(localized: "Generate flashcards instantly from any text using Apple Intelligence. Just paste your notes or upload a PDF and let Keyoku do the rest.")
         )
     }
 

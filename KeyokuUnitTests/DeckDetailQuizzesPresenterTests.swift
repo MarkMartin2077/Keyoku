@@ -104,6 +104,8 @@ private final class MockQuizDeckInteractor: DeckDetailInteractor {
     func getDeck(id: String) -> DeckModel? { id == deck.deckId ? deck : nil }
     func addFlashcard(question: String, answer: String, toDeckId: String) throws {}
     func deleteFlashcard(id: String, fromDeckId: String) throws {}
+    private(set) var deletedDeckIds: [String] = []
+    func deleteDeck(id: String) throws { deletedDeckIds.append(id) }
     func updateDeck(_ deck: DeckModel) throws { self.deck = deck }
     func saveDeckImage(data: Data) throws -> String { "" }
     var generationAvailability: GenerationAvailability { availability }
@@ -111,6 +113,9 @@ private final class MockQuizDeckInteractor: DeckDetailInteractor {
     func generateFlashcards(from text: String, count: Int, avoiding existingQuestions: [String]) -> AsyncThrowingStream<GenerationEvent, Error> {
         AsyncThrowingStream { $0.finish() }
     }
+    var isPremium: Bool { false }
+    func recognizeText(in pages: [Data]) async throws -> String { "" }
+    func exportFile(for deck: DeckModel, format: CardExportFormat) throws -> URL { URL(filePath: "/tmp/cards") }
     func extractPDFText(from url: URL) async throws -> (text: String, pageCount: Int) {
         throw PDFExtractionError.unreadable
     }
@@ -136,6 +141,23 @@ private final class MockQuizDeckRouter: DeckDetailRouter {
 
     func showPracticeView(deck: DeckModel, cardLimit: Int?) {}
     func showReviewDueView(deck: DeckModel) {}
+
+    private(set) var onDeckActionConfirmed: (@MainActor @Sendable () -> Void)?
+    private(set) var dismissCount = 0
+
+    func showDeleteDeckAlert(deckName: String, onConfirm: @escaping @MainActor @Sendable () -> Void) {
+        onDeckActionConfirmed = onConfirm
+    }
+
+    func showResetProgressAlert(onConfirm: @escaping @MainActor @Sendable () -> Void) {
+        onDeckActionConfirmed = onConfirm
+    }
+
+    func showPaywallView(delegate: PaywallDelegate) {}
+    func showSourceTextView(deck: DeckModel) {}
+    func dismissScreen() {
+        dismissCount += 1
+    }
 
     func showQuizPlayView(quiz: QuizModel, deckColor: DeckColor) {
         playedQuizzes.append((quiz, deckColor))
@@ -661,5 +683,61 @@ struct DeckDetailQuizAnalyticsTests {
         let failEvent = harness.interactor.mockLog.events.first { $0.eventName == "DeckDetailView_QuizMake_Fail" }
         #expect(failEvent?.type == .severe)
         #expect(failEvent?.parameters?["failure"] as? String == "other")
+    }
+}
+
+// MARK: - Managing the Deck
+
+@Suite("DeckDetailPresenter — Reset and Delete Deck")
+@MainActor
+struct DeckDetailManageDeckTests {
+
+    @Test("Reset Progress waits for confirmation, then makes every card new")
+    func resetClearsSchedule() throws {
+        let harness = makeHarness()
+        let studied = FlashcardModel(
+            flashcardId: "card1",
+            question: "Q",
+            answer: "A",
+            deckId: "deck1",
+            isLearned: true,
+            repetitions: 4,
+            interval: 20,
+            easeFactor: 1.7,
+            dueDate: Date(timeIntervalSince1970: 1_000_000),
+            stillLearningCount: 3
+        )
+        try harness.interactor.updateDeck(DeckModel(deckId: "deck1", name: "Biology", sourceText: "", flashcards: [studied]))
+
+        harness.presenter.onResetLearnedStatus()
+        #expect(harness.presenter.flashcards.first?.isLearned == true)
+
+        let confirm = try #require(harness.router.onDeckActionConfirmed)
+        confirm()
+
+        let card = try #require(harness.presenter.flashcards.first)
+        #expect(card.flashcardId == "card1")
+        #expect(!card.isLearned)
+        #expect(card.repetitions == 0)
+        #expect(card.interval == 0)
+        #expect(card.easeFactor == 2.5)
+        #expect(card.dueDate == nil)
+        #expect(card.stillLearningCount == 0)
+        #expect(harness.interactor.mockLog.hasEvent(named: "DeckDetailView_ResetLearned_Success"))
+    }
+
+    @Test("Delete Deck waits for confirmation, then deletes and leaves the screen")
+    func deleteDeckAfterConfirmation() throws {
+        let harness = makeHarness()
+
+        harness.presenter.onDeleteDeckPressed()
+        #expect(harness.interactor.deletedDeckIds.isEmpty)
+
+        let confirm = try #require(harness.router.onDeckActionConfirmed)
+        confirm()
+
+        #expect(harness.interactor.deletedDeckIds == ["deck1"])
+        #expect(harness.router.dismissCount == 1)
+        #expect(harness.interactor.mockLog.hasEvent(named: "DeckDetailView_DeleteDeck_Success"))
     }
 }

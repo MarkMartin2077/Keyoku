@@ -9,7 +9,7 @@ extension DeckDetailPresenter {
 
     /// What the deck screen's Quizzes section shows.
     enum QuizSectionState: Equatable {
-        /// The deck has no source text (made by hand), so it can't be quizzed (ADR 0001).
+        /// The deck has no source text (made by hand), so it can't be quizzed until some is added (ADR 0001).
         case handMade
         /// The source text is shorter than a quiz needs.
         case needsMoreSource
@@ -79,6 +79,13 @@ extension DeckDetailPresenter {
     }
 
     // MARK: - Actions
+
+    /// Opens the deck's source text, where a deck that can't be quizzed yet gets enough text to be.
+    func onSourceTextPressed() {
+        guard let deck else { return }
+        interactor.trackEvent(event: Event.onSourceTextPressed)
+        router.showSourceTextView(deck: deck)
+    }
 
     func onQuizPressed(quiz: QuizModel) {
         interactor.trackEvent(event: Event.onQuizPressed(quiz: quiz))

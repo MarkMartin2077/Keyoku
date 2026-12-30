@@ -23,7 +23,7 @@ protocol PracticeInteractor: GlobalInteractor {
     var lastRatingPromptDate: Date? { get }
     var sessionsSinceLastRatingPrompt: Int { get }
     func incrementSessionsSinceLastRatingPrompt()
-    func schedulePushNotificationsForTheNextWeek(dueCount: Int, stillLearningCount: Int)
+    func rescheduleStudyReminders()
 
     // Paywall cadence
     var paywallLastShownDate: Date? { get }

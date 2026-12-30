@@ -72,9 +72,14 @@ struct DeckDetailView: View {
         .sheet(isPresented: $presenter.showEditDeckSheet) {
             editDeckSheet
         }
-        .sheet(isPresented: $showGenerateSheet, content: {
+        .sheet(item: $presenter.exportedFile) { file in
+            ShareSheetView(fileURL: file.url)
+                .presentationDetents([.medium, .large])
+                .ignoresSafeArea()
+        }
+        .sheet(isPresented: $showGenerateSheet, onDismiss: presenter.onGenerateSheetDismissed) {
             GenerateCardsSheet(presenter: presenter)
-        })
+        }
         .sheet(isPresented: newQuizSheetBinding) {
             NewQuizSheet(presenter: presenter)
         }
@@ -257,7 +262,7 @@ struct DeckDetailView: View {
             if presenter.dueCount > 0 {
                 HStack(spacing: 4) {
                     Text("\(presenter.dueCount) Due")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.primary)
                     Text("·")
                         .foregroundStyle(.tertiary)
                     Text("\(presenter.flashcards.count) Cards")
@@ -295,54 +300,8 @@ struct DeckDetailView: View {
         .anyButton(.press) {
             presenter.onEditCardPressed(flashcard: flashcard)
         }
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(cardAccessibilityLabel(for: flashcard))
-        .accessibilityHint("Tap to edit this card")
-    }
-
-    /// Returns an SRS status indicator for a flashcard row.
-    ///
-    /// - Due (`dueDate <= now`): orange `clock.badge.exclamationmark.fill` icon.
-    /// - Scheduled (`dueDate > now`): muted `Xd` countdown in calendar days.
-    /// - New (`dueDate == nil`): empty — no indicator shown.
-    @ViewBuilder
-    private func cardStatusBadge(for flashcard: FlashcardModel) -> some View {
-        if let dueDate = flashcard.dueDate {
-            if dueDate <= Date() {
-                Image(systemName: "clock.badge.exclamationmark.fill")
-                    .foregroundStyle(.orange)
-                    .font(.caption)
-                    .accessibilityHidden(true)
-            } else {
-                let todayStart = Calendar.current.startOfDay(for: .now)
-                let dueStart = Calendar.current.startOfDay(for: dueDate)
-                let days = max(1, Calendar.current.dateComponents([.day], from: todayStart, to: dueStart).day ?? 1)
-                Text("\(days)d")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .monospacedDigit()
-                    .accessibilityHidden(true)
-            }
-        }
-    }
-
-    /// Builds an accessibility label for a flashcard row including question, answer,
-    /// learned status, and SRS scheduling state so VoiceOver users get the same
-    /// information as sighted users.
-    private func cardAccessibilityLabel(for flashcard: FlashcardModel) -> String {
-        var label = "Question: \(flashcard.question), Answer: \(flashcard.answer)"
-        if flashcard.isLearned { label += ", learned" }
-        if let dueDate = flashcard.dueDate {
-            if dueDate <= Date() {
-                label += ", review due"
-            } else {
-                let todayStart = Calendar.current.startOfDay(for: .now)
-                let dueStart = Calendar.current.startOfDay(for: dueDate)
-                let days = max(1, Calendar.current.dateComponents([.day], from: todayStart, to: dueStart).day ?? 1)
-                label += ", review in \(days) day\(days == 1 ? "" : "s")"
-            }
-        }
-        return label
+        .accessibilityHint("Opens this card for editing")
     }
 
     // MARK: - Add Menu
@@ -369,15 +328,41 @@ struct DeckDetailView: View {
                 Label("Edit Deck", systemImage: "pencil")
             }
 
-            if presenter.learnedCount > 0 {
+            Button {
+                presenter.onSourceTextPressed()
+            } label: {
+                Label("Source Text", systemImage: "doc.text")
+            }
+
+            if presenter.canExport {
+                Menu {
+                    ForEach(CardExportFormat.allCases, id: \.self) { format in
+                        Button(format.title) {
+                            presenter.onExportPressed(format: format)
+                        }
+                    }
+                } label: {
+                    Label("Export Cards", systemImage: "square.and.arrow.up")
+                }
+            }
+
+            Divider()
+
+            if presenter.canResetProgress {
                 Button(role: .destructive) {
                     presenter.onResetLearnedStatus()
                 } label: {
                     Label("Reset Progress", systemImage: "arrow.counterclockwise")
                 }
             }
+
+            Button(role: .destructive) {
+                presenter.onDeleteDeckPressed()
+            } label: {
+                Label("Delete Deck", systemImage: "trash")
+            }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis")
                 .accessibilityLabel("Deck options")
         }
     }
@@ -497,37 +482,15 @@ struct DeckDetailView: View {
     }
 
     private var editDeckColorPicker: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(DeckColor.pickerColors, id: \.self) { deckColor in
-                    editDeckColorOption(deckColor)
-                }
+        HStack(spacing: 0) {
+            ForEach(DeckColor.pickerColors, id: \.self) { deckColor in
+                DeckColorSwatchView(
+                    deckColor: deckColor,
+                    isSelected: presenter.editDeckColor == deckColor,
+                    onTap: { presenter.onEditDeckColorSelected(deckColor) }
+                )
             }
-            .padding(.vertical, 4)
         }
-    }
-
-    private func editDeckColorOption(_ deckColor: DeckColor) -> some View {
-        let isSelected = presenter.editDeckColor == deckColor
-        return Circle()
-            .fill(deckColor.color)
-            .frame(width: 36, height: 36)
-            .overlay {
-                if isSelected {
-                    Circle()
-                        .strokeBorder(.white, lineWidth: 2.5)
-                    Image(systemName: "checkmark")
-                        .font(.caption.bold())
-                        .foregroundStyle(.white)
-                }
-            }
-            .scaleEffect(isSelected ? 1.15 : 1.0)
-            .shadow(color: deckColor.color.opacity(isSelected ? 0.6 : 0.3), radius: isSelected ? 4 : 2, y: 1)
-            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isSelected)
-            .accessibilityLabel(isSelected ? "\(deckColor.displayName), selected" : deckColor.displayName)
-            .anyButton(.press) {
-                presenter.onEditDeckColorSelected(deckColor)
-            }
     }
 
     private var editDeckCoverImagePicker: some View {

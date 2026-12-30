@@ -11,6 +11,7 @@ import SwiftUI
 protocol DecksRouter: GlobalRouter {
     func showDeckDetailView(deck: DeckModel)
     func showCreateContentView(onDismiss: (() -> Void)?)
+    func showImportDeckView()
     func showPaywallView(delegate: PaywallDelegate)
     func showDeleteDeckAlert(deckName: String, onConfirm: @escaping @MainActor @Sendable () -> Void)
     func showFirstDeckPremiumPromptModal(onSeeOfferPressed: @escaping () -> Void, onDismissPressed: @escaping () -> Void)
@@ -32,8 +33,11 @@ extension CoreRouter: DecksRouter {
             subtitle: "This deck and all its cards will be permanently deleted.",
             buttons: {
                 AnyView(
-                    Button("Delete", role: .destructive) {
-                        onConfirm()
+                    Group {
+                        Button("Delete", role: .destructive) {
+                            onConfirm()
+                        }
+                        Button("Cancel", role: .cancel) { }
                     }
                 )
             }

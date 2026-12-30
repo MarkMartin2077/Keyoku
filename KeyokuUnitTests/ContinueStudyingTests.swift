@@ -36,12 +36,16 @@ private class MockDeckDetailInteractor: DeckDetailInteractor {
     }
     func addFlashcard(question: String, answer: String, toDeckId: String) throws {}
     func deleteFlashcard(id: String, fromDeckId: String) throws {}
+    func deleteDeck(id: String) throws {}
     func saveDeckImage(data: Data) throws -> String { "" }
     var generationAvailability: GenerationAvailability { .unavailable(.deviceNotEligible) }
     func prewarmGeneration() {}
     func generateFlashcards(from text: String, count: Int, avoiding existingQuestions: [String]) -> AsyncThrowingStream<GenerationEvent, Error> {
         AsyncThrowingStream { $0.finish(throwing: GenerationFailure.modelUnavailable) }
     }
+    var isPremium: Bool { false }
+    func recognizeText(in pages: [Data]) async throws -> String { "" }
+    func exportFile(for deck: DeckModel, format: CardExportFormat) throws -> URL { URL(filePath: "/tmp/cards") }
     func extractPDFText(from url: URL) async throws -> (text: String, pageCount: Int) {
         throw PDFExtractionError.unreadable
     }
@@ -75,6 +79,11 @@ private struct MockDeckDetailRouter: DeckDetailRouter {
     var router: AnyRouter { fatalError("router not accessed in these tests") }
     func showPracticeView(deck: DeckModel, cardLimit: Int?) {}
     func showReviewDueView(deck: DeckModel) {}
+    func dismissScreen() {}
+    func showPaywallView(delegate: PaywallDelegate) {}
+    func showSourceTextView(deck: DeckModel) {}
+    func showDeleteDeckAlert(deckName: String, onConfirm: @escaping @MainActor @Sendable () -> Void) {}
+    func showResetProgressAlert(onConfirm: @escaping @MainActor @Sendable () -> Void) {}
     func showQuizPlayView(quiz: QuizModel, deckColor: DeckColor) {}
     func showDeleteQuizAlert(quizTitle: String, onDeletePressed: @escaping @MainActor @Sendable () -> Void) {}
     func showSimpleAlert(title: String, subtitle: String?) {}

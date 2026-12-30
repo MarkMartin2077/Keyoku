@@ -88,8 +88,36 @@ struct FlashcardModel: StringIdentifiable, Codable, Sendable {
         case stillLearningCount = "still_learning_count"
     }
 
+    /// The one definition of "due" across the app: a card that has been studied before
+    /// and whose review date has passed. A card that has never been studied is new, not due.
     var isDue: Bool {
-        dueDate == nil || dueDate! <= Date()
+        isDue(at: .now)
+    }
+
+    func isDue(at date: Date) -> Bool {
+        // Cards learned before review dates existed have no date, so they're due straight away.
+        dueDate.map { $0 <= date } ?? isLearned
+    }
+
+    /// Never studied, so it has no review date yet.
+    var isNew: Bool {
+        dueDate == nil && !isLearned
+    }
+
+    /// Moves the review date without touching how well the card is known.
+    func movingDueDate(to date: Date) -> FlashcardModel {
+        FlashcardModel(
+            flashcardId: flashcardId,
+            question: question,
+            answer: answer,
+            deckId: deckId,
+            isLearned: isLearned,
+            repetitions: repetitions,
+            interval: interval,
+            easeFactor: easeFactor,
+            dueDate: date,
+            stillLearningCount: stillLearningCount
+        )
     }
 
     var eventParameters: [String: Any] {

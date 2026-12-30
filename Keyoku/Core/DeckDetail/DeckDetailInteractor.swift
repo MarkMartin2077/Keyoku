@@ -13,11 +13,15 @@ protocol DeckDetailInteractor: GlobalInteractor {
     func addFlashcard(question: String, answer: String, toDeckId: String) throws
     func deleteFlashcard(id: String, fromDeckId: String) throws
     func updateDeck(_ deck: DeckModel) throws
+    func deleteDeck(id: String) throws
     func saveDeckImage(data: Data) throws -> String
     var generationAvailability: GenerationAvailability { get }
     func prewarmGeneration()
     func generateFlashcards(from text: String, count: Int, avoiding existingQuestions: [String]) -> AsyncThrowingStream<GenerationEvent, Error>
     func extractPDFText(from url: URL) async throws -> (text: String, pageCount: Int)
+    var isPremium: Bool { get }
+    func exportFile(for deck: DeckModel, format: CardExportFormat) throws -> URL
+    func recognizeText(in pages: [Data]) async throws -> String
 
     // Quizzes
     func quizzes(forDeckId deckId: String) -> [QuizModel]

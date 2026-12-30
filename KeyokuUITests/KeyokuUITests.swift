@@ -148,7 +148,7 @@ final class KeyokuUITests: XCTestCase {
         XCTAssertTrue(actionButton.waitForExistence(timeout: 3))
         actionButton.tap()
 
-        let page2 = app.staticTexts["Organize Your Knowledge"]
+        let page2 = app.staticTexts["Reviews That Actually Stick"]
         XCTAssertTrue(page2.waitForExistence(timeout: 5))
 
         // Tap Continue → Page 3
@@ -197,7 +197,7 @@ final class KeyokuUITests: XCTestCase {
         // Swipe left → Page 2
         app.swipeLeft()
 
-        let page2 = app.staticTexts["Organize Your Knowledge"]
+        let page2 = app.staticTexts["Reviews That Actually Stick"]
         XCTAssertTrue(page2.waitForExistence(timeout: 5))
     }
 
@@ -430,29 +430,30 @@ final class KeyokuUITests: XCTestCase {
     // -------------------------------------------------------
     // TEST 10: Color selection
     // -------------------------------------------------------
-    // Default color is Blue. Tapping another color selects it
-    // and deselects Blue. Colors use accessibility labels like
-    // "Blue, selected" and "Orange".
+    // Default color is Cobalt. Tapping another color selects it
+    // and deselects Cobalt. Colors use accessibility labels like
+    // "Cobalt", and the selected trait.
 
     func testColorSelection() throws {
         let app = launchSignedIn()
         openCreateSheet(app: app)
 
-        // Blue should be selected by default
-        let blueSelected = app.buttons["Blue, selected"]
-        XCTAssertTrue(blueSelected.waitForExistence(timeout: 3), "Blue should be selected by default")
+        // Cobalt should be selected by default
+        let blueSelected = app.buttons["Cobalt"]
+        XCTAssertTrue(blueSelected.waitForExistence(timeout: 3))
+        XCTAssertTrue(blueSelected.isSelected, "Cobalt should be selected by default")
 
-        // Tap Orange
-        let orangeButton = app.buttons["Orange"]
-        XCTAssertTrue(orangeButton.exists, "Orange color option should exist")
+        // Tap Amber
+        let orangeButton = app.buttons["Amber"]
+        XCTAssertTrue(orangeButton.exists, "Amber color option should exist")
         orangeButton.tap()
 
-        // Orange now selected, Blue deselected
-        let orangeSelected = app.buttons["Orange, selected"]
-        XCTAssertTrue(orangeSelected.waitForExistence(timeout: 3), "Orange should become selected")
+        // Amber now selected, Cobalt deselected
+        let orangeSelected = app.buttons["Amber"]
+        XCTAssertTrue(orangeSelected.isSelected, "Amber should become selected")
 
-        let blueUnselected = app.buttons["Blue"]
-        XCTAssertTrue(blueUnselected.exists, "Blue should no longer be selected")
+        let blueUnselected = app.buttons["Cobalt"]
+        XCTAssertFalse(blueUnselected.isSelected, "Cobalt should no longer be selected")
     }
 
     // -------------------------------------------------------
@@ -492,13 +493,13 @@ final class KeyokuUITests: XCTestCase {
         // Switch to Start Empty
         app.buttons["Start Empty"].tap()
 
-        // Select Teal
-        let tealButton = app.buttons["Teal"]
+        // Select Ocean
+        let tealButton = app.buttons["Ocean"]
         XCTAssertTrue(tealButton.waitForExistence(timeout: 3))
         tealButton.tap()
 
-        let tealSelected = app.buttons["Teal, selected"]
-        XCTAssertTrue(tealSelected.waitForExistence(timeout: 3), "Teal should become selected")
+        let tealSelected = app.buttons["Ocean"]
+        XCTAssertTrue(tealSelected.isSelected, "Ocean should become selected")
 
         // Enter name and create
         let nameField = app.textFields["DeckNameField"]

@@ -29,12 +29,13 @@ class CreateDeckPresenter {
     }
 
     enum SourceInputMode: String, CaseIterable {
-        case text, pdf
+        case text, pdf, scan
 
         var displayName: String {
             switch self {
             case .text: return String(localized: "Paste Text")
             case .pdf: return String(localized: "Upload PDF")
+            case .scan: return String(localized: "Scan Notes")
             }
         }
     }
@@ -66,6 +67,11 @@ class CreateDeckPresenter {
     var pdfPageCount: Int?
     var isExtractingPDF: Bool = false
     var pdfError: String?
+
+    // Scanned notes
+    var isReadingScan: Bool = false
+    var scannedCharacterCount: Int?
+    var scanError: String?
 
     private static let charsPerCard: Int = 150
     static let minimumSourceTextLength: Int = 300
@@ -172,14 +178,61 @@ class CreateDeckPresenter {
 
     func onSourceInputModeChanged(_ mode: SourceInputMode) {
         interactor.trackEvent(event: Event.onSourceInputModeChanged(mode: mode.rawValue))
+        let previousMode = sourceInputMode
         sourceInputMode = mode
         pdfError = nil
+        scanError = nil
 
-        if mode == .text {
+        // Text read from a PDF or a scan belongs to that mode, so it doesn't carry over.
+        if previousMode != .text {
             pdfFileName = nil
             pdfPageCount = nil
+            scannedCharacterCount = nil
             sourceText = ""
         }
+    }
+
+    // MARK: - Scanning Notes
+
+    var isScanUnlocked: Bool {
+        interactor.isPremium
+    }
+
+    func onScanPagesSelected(_ pages: [Data]) {
+        interactor.trackEvent(event: Event.onScanSelected(pageCount: pages.count))
+        scanError = nil
+        isReadingScan = true
+
+        Task {
+            defer { isReadingScan = false }
+            do {
+                let text = try await interactor.recognizeText(in: pages)
+                // The learner may have switched to typing or a PDF while the pages were being read.
+                guard sourceInputMode == .scan else { return }
+                sourceText = text
+                scannedCharacterCount = text.count
+                interactor.trackEvent(event: Event.onScanSuccess(textLength: text.count))
+            } catch {
+                onScanFailed(error)
+            }
+        }
+    }
+
+    func onScanFailed(_ error: Error) {
+        interactor.trackEvent(event: Event.onScanFail(error: error))
+        scanError = error.localizedDescription
+    }
+
+    func onScanCleared() {
+        interactor.trackEvent(event: Event.onScanCleared)
+        sourceText = ""
+        scannedCharacterCount = nil
+        scanError = nil
+    }
+
+    func onScanUnlockPressed() {
+        interactor.trackEvent(event: Event.onScanUnlockPressed)
+        router.showPaywallView(delegate: PaywallDelegate(source: "create_deck_scan"))
     }
 
     func onPDFFileSelected(result: Result<URL, Error>) {

@@ -45,11 +45,14 @@ struct DecksView: View {
                         }
                     }
                 } label: {
-                    Image(systemName: presenter.sortOption == .recentlyStudied
-                          ? "line.3.horizontal.decrease.circle"
-                          : "line.3.horizontal.decrease.circle.fill")
+                    Image(systemName: "arrow.up.arrow.down")
                         .frame(width: 44, height: 44)
                         .accessibilityLabel("Sort decks, \(presenter.sortOption.title)")
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Import Cards", systemImage: "square.and.arrow.down") {
+                    presenter.onImportPressed()
                 }
             }
             ToolbarItem(placement: .primaryAction) {
@@ -82,6 +85,9 @@ struct DecksView: View {
                 presenter.onAddDeckPressed()
             }
             .buttonStyle(.borderedProminent)
+            Button("Import Cards") {
+                presenter.onImportPressed()
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 60)
@@ -103,7 +109,11 @@ struct DecksView: View {
     }
 
     private func deckRow(deck: DeckModel) -> some View {
-        Button {
+        let dueCount = deck.dueCount
+        let cardCount = "\(deck.flashcards.count) \(deck.flashcards.count == 1 ? "card" : "cards")"
+        let summary = dueCount > 0 ? "\(cardCount) · \(dueCount) due" : cardCount
+
+        return Button {
             presenter.onDeckPressed(deck: deck)
         } label: {
             HStack(spacing: 12) {
@@ -121,7 +131,7 @@ struct DecksView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(deck.name)
                         .font(.headline)
-                    Text("\(deck.flashcards.count) card\(deck.flashcards.count == 1 ? "" : "s")")
+                    Text(summary)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -135,8 +145,7 @@ struct DecksView: View {
             .padding(.vertical, 4)
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(deck.name), \(deck.flashcards.count) \(deck.flashcards.count == 1 ? "card" : "cards")")
+        .accessibilityLabel("\(deck.name), \(summary)")
         .accessibilityHint("Opens deck details")
     }
     
