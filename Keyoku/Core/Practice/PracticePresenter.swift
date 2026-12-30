@@ -26,8 +26,9 @@ class PracticePresenter {
     private(set) var flashcards: [FlashcardModel]
     private var cardLimit: Int?
     private var hasRecordedCompletion: Bool = false
-    private var isCrossDeckMode: Bool = false
-    private var crossDeckSourceIds: Set<String> = []
+    /// Set when the session draws cards from several decks.
+    private let session: StudySession?
+    private let sessionDeckIds: [String]
 
     /// The stored card as it was before each swipe this session, newest last.
     private var cardsBeforeSwipe: [FlashcardModel] = []
@@ -75,7 +76,7 @@ class PracticePresenter {
     /// Human-readable label for the next scheduled review date, derived from the
     /// earliest future `dueDate` across all cards in the deck after this session.
     ///
-    /// Returns `nil` in cross-deck mode, when no deck is found, or when no cards
+    /// Returns `nil` for sessions across decks, when no deck is found, or when no cards
     /// have a future due date (e.g., a brand-new deck with no prior SRS data).
     var nextReviewLabel: String? {
         guard !deckId.isEmpty, let deck = interactor.getDeck(id: deckId) else { return nil }
@@ -89,6 +90,21 @@ class PracticePresenter {
         return "In \(days) days"
     }
 
+    /// Label for the button that starts another round, or `nil` when there's nothing left to study.
+    var practiceAgainTitle: String? {
+        guard !cardsForNextRound.isEmpty else { return nil }
+        return session == .studyNow ? String(localized: "Keep Studying") : String(localized: "Practice Again")
+    }
+
+    private var cardsForNextRound: [FlashcardModel] {
+        if let session {
+            return session.cards(in: sessionDeckIds.compactMap { interactor.getDeck(id: $0) })
+        }
+        guard let deck = interactor.getDeck(id: deckId) else { return flashcards }
+        let cards = isReviewMode ? deck.flashcards.filter(\.isDue) : deck.flashcards
+        return cardLimit.map { Array(cards.prefix($0)) } ?? cards
+    }
+
     var isReminderEnabled: Bool {
         interactor.isReminderEnabled
     }
@@ -100,6 +116,8 @@ class PracticePresenter {
         self.deckName = deck.name
         self.deckColor = deck.color
         self.isReviewMode = dueOnly
+        self.session = nil
+        self.sessionDeckIds = []
         let cards = dueOnly ? deck.flashcards.filter { $0.isDue } : deck.flashcards
         let sorted = cards.sorted { lhs, rhs in
             switch (lhs.isDue, rhs.isDue) {
@@ -115,16 +133,16 @@ class PracticePresenter {
         self.cardLimit = cardLimit
     }
 
-    init(interactor: PracticeInteractor, router: PracticeRouter, crossDeckCards: [FlashcardModel], decks: [DeckModel]) {
+    init(interactor: PracticeInteractor, router: PracticeRouter, session: StudySession, decks: [DeckModel]) {
         self.interactor = interactor
         self.router = router
         self.deckId = ""
-        self.deckName = "Still Learning"
+        self.deckName = session.title
         self.deckColor = .blue
-        self.isReviewMode = false
-        self.isCrossDeckMode = true
-        self.crossDeckSourceIds = Set(decks.map { $0.deckId })
-        self.flashcards = crossDeckCards.sorted { $0.stillLearningCount > $1.stillLearningCount }
+        self.isReviewMode = session == .reviewDue
+        self.session = session
+        self.sessionDeckIds = decks.map(\.deckId)
+        self.flashcards = session.cards(in: decks)
     }
 
     func onViewAppear(delegate: PracticeDelegate) {
@@ -214,18 +232,7 @@ class PracticePresenter {
         interactor.trackEvent(event: Event.onPracticeAgainPressed)
         interactor.playHaptic(option: .medium)
 
-        if isCrossDeckMode {
-            // Reload still-learning cards from all source decks with updated counts
-            let updatedCards = crossDeckSourceIds
-                .compactMap { interactor.getDeck(id: $0) }
-                .flatMap { $0.flashcards }
-                .filter { !$0.isLearned }
-                .sorted { $0.stillLearningCount > $1.stillLearningCount }
-            flashcards = updatedCards
-        } else if let deck = interactor.getDeck(id: deckId) {
-            let cards = isReviewMode ? deck.flashcards.filter { $0.isDue } : deck.flashcards
-            flashcards = cardLimit.map { Array(cards.prefix($0)) } ?? cards
-        }
+        flashcards = cardsForNextRound
 
         withAnimation(.easeInOut(duration: 0.3)) {
             selectedIndex = 0
@@ -298,7 +305,7 @@ class PracticePresenter {
     // MARK: - Private
 
     private func storedDeck(containing card: FlashcardModel) -> DeckModel? {
-        guard let id = isCrossDeckMode ? card.deckId : deckId else { return nil }
+        guard let id = session == nil ? deckId : card.deckId else { return nil }
         return interactor.getDeck(id: id)
     }
 

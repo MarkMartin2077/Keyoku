@@ -52,6 +52,15 @@ extension DeckDetailPresenter {
         case onPDFExtractFail(error: Error)
         case onPDFPickerFail(error: Error)
         case onPDFCleared
+        case onScanSelected(pageCount: Int)
+        case onScanSuccess(textLength: Int)
+        case onScanFail(error: Error)
+        case onScanCleared
+        case onScanUnlockPressed
+        case onGenerateSheetDismissed
+        case onSourceTextPressed
+        case onExportPressed(format: CardExportFormat)
+        case onExportFail(error: Error)
         case onCardCountChanged(count: Int)
         case onGenerateCardsPressed(sourceTextLength: Int, cardCount: Int, sourceInputMode: String)
         case onGenerateCardsSuccess(count: Int)
@@ -113,6 +122,15 @@ extension DeckDetailPresenter {
             case .onPDFExtractFail:             return "DeckDetailView_PDF_Extract_Fail"
             case .onPDFPickerFail:              return "DeckDetailView_PDF_Picker_Fail"
             case .onPDFCleared:                 return "DeckDetailView_PDF_Cleared"
+            case .onScanSelected: return "DeckDetailView_Scan_Selected"
+            case .onScanSuccess: return "DeckDetailView_Scan_Success"
+            case .onScanFail: return "DeckDetailView_Scan_Fail"
+            case .onScanCleared: return "DeckDetailView_Scan_Cleared"
+            case .onScanUnlockPressed: return "DeckDetailView_ScanUnlock_Pressed"
+            case .onGenerateSheetDismissed: return "DeckDetailView_GenerateSheet_Dismissed"
+            case .onExportPressed: return "DeckDetailView_Export_Pressed"
+            case .onExportFail: return "DeckDetailView_Export_Fail"
+            case .onSourceTextPressed: return "DeckDetailView_SourceText_Pressed"
             case .onCardCountChanged:           return "DeckDetailView_CardCount_Changed"
             case .onGenerateCardsPressed:       return "DeckDetailView_GenerateCards_Pressed"
             case .onGenerateCardsSuccess:       return "DeckDetailView_GenerateCards_Success"
@@ -166,6 +184,14 @@ extension DeckDetailPresenter {
                 return error.eventParameters
             case .onSourceInputModeChanged(mode: let mode):
                 return ["source_input_mode": mode]
+            case .onScanSelected(pageCount: let count):
+                return ["page_count": count]
+            case .onScanSuccess(textLength: let length):
+                return ["text_length": length]
+            case .onExportPressed(format: let format):
+                return ["format": format.rawValue]
+            case .onScanFail(error: let error), .onExportFail(error: let error):
+                return error.eventParameters
             case .onPDFFileSelected(fileName: let name):
                 return ["file_name": name]
             case .onPDFExtractSuccess(fileName: let name, pageCount: let pages, textLength: let length):
@@ -212,7 +238,7 @@ extension DeckDetailPresenter {
             switch self {
             case .onAddCardFail, .onDeleteCardFail, .onEditCardSaveFail, .onEditDeckSaveFail,
                  .onPDFExtractFail, .onPDFPickerFail, .onGenerateCardsFail, .onSaveGeneratedCardsFail, .onResetLearnedStatusFail, .onDeleteDeckFail,
-                 .onQuizDeleteFail, .onQuizMakeFail, .onQuizCancelCleanupFail:
+                 .onQuizDeleteFail, .onQuizMakeFail, .onQuizCancelCleanupFail, .onExportFail:
                 return .severe
             default:
                 return .analytic

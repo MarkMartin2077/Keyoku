@@ -40,7 +40,12 @@ class FlashcardManager {
 
     /// The current user's decks (including their flashcards), loaded from local storage.
     /// Updated in-place on create/update/delete to avoid full reloads.
-    private(set) var decks: [DeckModel] = []
+    private(set) var decks: [DeckModel] = [] {
+        didSet { onDecksChanged?(decks) }
+    }
+
+    /// Called after every change to `decks`, so the Home Screen widget can keep up.
+    @ObservationIgnored private let onDecksChanged: (([DeckModel]) -> Void)?
 
     /// The deck ids the last `logIn` fetched from remote, or `nil` if that fetch failed.
     private var remoteDeckIds: Set<String>?
@@ -53,7 +58,8 @@ class FlashcardManager {
         remoteDeckIds?.union(decks.map(\.deckId))
     }
 
-    init(services: FlashcardServices, imageUploadService: FirebaseImageUploadService? = nil, logManager: LogManager? = nil) {
+    init(services: FlashcardServices, imageUploadService: FirebaseImageUploadService? = nil, logManager: LogManager? = nil, onDecksChanged: (([DeckModel]) -> Void)? = nil) {
+        self.onDecksChanged = onDecksChanged
         self.local = services.local
         self.remote = services.remote
         self.imageUploadService = imageUploadService
@@ -358,6 +364,27 @@ class FlashcardManager {
         }
     }
 
+    /// Moves scheduled cards' review dates up to now, leaving how well each card is known alone.
+    /// New cards are skipped, because they aren't scheduled and are already waiting to be studied.
+    ///
+    /// - Returns: How many of the given cards are due afterwards, including any that already were.
+    func makeCardsDue(ids: Set<String>, inDeckId deckId: String) throws -> Int {
+        guard !ids.isEmpty, let deck = getDeck(id: deckId) else { return 0 }
+        let now = Date()
+
+        var movedCount = 0
+        let flashcards = deck.flashcards.map { card in
+            guard ids.contains(card.flashcardId), !card.isNew, !card.isDue(at: now) else { return card }
+            movedCount += 1
+            return card.movingDueDate(to: now)
+        }
+        if movedCount > 0 {
+            try updateDeck(deck.updating(flashcards: flashcards))
+        }
+        logManager?.trackEvent(event: Event.makeCardsDue(deckId: deckId, matchedCount: ids.count, movedCount: movedCount))
+        return flashcards.filter { ids.contains($0.flashcardId) && $0.isDue(at: now) }.count
+    }
+
     // MARK: - Migration
 
     /// Adopts anonymous decks into the current signed-in user's account.
@@ -490,6 +517,7 @@ class FlashcardManager {
         case remoteDeleteFail(error: Error)
         case uploadDeckImageSuccess(deckId: String)
         case uploadDeckImageFail(error: Error)
+        case makeCardsDue(deckId: String, matchedCount: Int, movedCount: Int)
         case migrateDecksStart(count: Int)
         case migrateDecksSuccess(count: Int)
 
@@ -527,6 +555,7 @@ class FlashcardManager {
             case .remoteDeleteFail:         return "FlashcardMan_RemoteDelete_Fail"
             case .uploadDeckImageSuccess:   return "FlashcardMan_UploadDeckImage_Success"
             case .uploadDeckImageFail:      return "FlashcardMan_UploadDeckImage_Fail"
+            case .makeCardsDue:             return "FlashcardMan_MakeCardsDue"
             case .migrateDecksStart:        return "FlashcardMan_MigrateDecks_Start"
             case .migrateDecksSuccess:      return "FlashcardMan_MigrateDecks_Success"
             }
@@ -554,6 +583,8 @@ class FlashcardManager {
                 return ["flashcard_id": id]
             case .saveDeckImageSuccess(fileName: let fileName):
                 return ["file_name": fileName]
+            case .makeCardsDue(deckId: let deckId, matchedCount: let matchedCount, movedCount: let movedCount):
+                return ["deck_id": deckId, "matched_count": matchedCount, "moved_count": movedCount]
             case .migrateDecksStart(count: let count), .migrateDecksSuccess(count: let count):
                 return ["deck_count": count]
             case .loadDecksFail(error: let error),

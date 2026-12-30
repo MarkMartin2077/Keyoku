@@ -17,6 +17,8 @@ protocol DeckDetailRouter: GlobalRouter {
     func showResetProgressAlert(onConfirm: @escaping @MainActor @Sendable () -> Void)
     func showSimpleAlert(title: String, subtitle: String?)
     func dismissScreen()
+    func showPaywallView(delegate: PaywallDelegate)
+    func showSourceTextView(deck: DeckModel)
 }
 
 extension CoreRouter: DeckDetailRouter {

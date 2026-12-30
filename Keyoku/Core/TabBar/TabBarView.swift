@@ -5,6 +5,7 @@
 //  
 //
 
+import CoreSpotlight
 import SwiftUI
 
 struct TabBarScreen: Identifiable {
@@ -22,20 +23,53 @@ struct TabBarView: View {
     var tabs: [TabBarScreen]
     var searchView: (() -> AnyView)?
 
+    @State private var selectedTab: String = ""
+    @State private var launchEvent: LaunchEvent?
+
+    private static let searchTabId = "search"
+
+    /// The first tab is Home, which handles everything that opens the app at a certain screen.
+    private var homeTabId: String { tabs.first?.id ?? "" }
+
+    private var selection: Binding<String> {
+        Binding(
+            get: { selectedTab.isEmpty ? homeTabId : selectedTab },
+            set: { selectedTab = $0 }
+        )
+    }
+
     var body: some View {
-        TabView {
+        TabView(selection: selection) {
             ForEach(tabs) { tab in
-                Tab(tab.title, systemImage: tab.systemImage) {
+                Tab(tab.title, systemImage: tab.systemImage, value: tab.id) {
                     tab.screen()
                 }
             }
 
             if let searchView {
-                Tab(role: .search) {
+                Tab(value: Self.searchTabId, role: .search) {
                     searchView()
                 }
             }
         }
+        .environment(\.launchEvent, $launchEvent)
+        .onOpenURL { url in
+            open(.url(url))
+        }
+        .onContinueUserActivity(CSSearchableItemActionType) { userActivity in
+            open(.spotlight(userActivity))
+        }
+        .onNotificationReceived(name: .pushNotification) { notification in
+            open(.pushNotification(notification))
+        }
+        .onNotificationReceived(name: .quickAction) { notification in
+            open(.quickAction(notification))
+        }
+    }
+
+    private func open(_ source: LaunchEvent.Source) {
+        selectedTab = homeTabId
+        launchEvent = LaunchEvent(source: source)
     }
 }
 

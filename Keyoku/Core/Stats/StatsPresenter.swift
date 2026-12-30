@@ -58,11 +58,7 @@ class StatsPresenter {
     }
 
     var dueToday: Int {
-        let now = Date()
-        return allCards.filter { card in
-            guard let due = card.dueDate else { return false }
-            return due <= now
-        }.count
+        allCards.filter(\.isDue).count
     }
 
     /// Learned / reviewed. Nil if no cards have been reviewed yet.
@@ -124,10 +120,7 @@ class StatsPresenter {
         interactor.decks.map { deck in
             let cards = deck.flashcards
             let learned = cards.filter(\.isLearned).count
-            let due = cards.filter { card in
-                guard let dueDate = card.dueDate else { return false }
-                return dueDate <= Date()
-            }.count
+            let due = deck.dueCount
             return DeckStat(
                 deckId: deck.deckId,
                 name: deck.name,

@@ -5,8 +5,29 @@
 
 import SwiftUI
 
-// Resetting and deleting the whole deck. Both ask first, because neither can be undone.
+struct ExportedFile: Identifiable {
+    let url: URL
+
+    var id: URL { url }
+}
+
+// Exporting, resetting and deleting the whole deck. The last two ask first, because neither can be undone.
 extension DeckDetailPresenter {
+
+    var canExport: Bool {
+        deck?.flashcards.isEmpty == false
+    }
+
+    func onExportPressed(format: CardExportFormat) {
+        interactor.trackEvent(event: Event.onExportPressed(format: format))
+        guard let deck else { return }
+        do {
+            exportedFile = ExportedFile(url: try interactor.exportFile(for: deck, format: format))
+        } catch {
+            interactor.trackEvent(event: Event.onExportFail(error: error))
+            router.showAlert(error: error)
+        }
+    }
 
     var canResetProgress: Bool {
         learnedCount > 0 || hasSRSData

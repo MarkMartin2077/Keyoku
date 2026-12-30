@@ -11,6 +11,7 @@ import SwiftUI
 protocol DecksRouter: GlobalRouter {
     func showDeckDetailView(deck: DeckModel)
     func showCreateContentView(onDismiss: (() -> Void)?)
+    func showImportDeckView()
     func showPaywallView(delegate: PaywallDelegate)
     func showDeleteDeckAlert(deckName: String, onConfirm: @escaping @MainActor @Sendable () -> Void)
     func showFirstDeckPremiumPromptModal(onSeeOfferPressed: @escaping () -> Void, onDismissPressed: @escaping () -> Void)

@@ -48,7 +48,7 @@ struct HomeReviewDueSectionView: View {
     }
 
     private func dueDeckTile(deck: DeckModel) -> some View {
-        let dueCount = deck.flashcards.filter { $0.isLearned && $0.isDue }.count
+        let dueCount = deck.dueCount
 
         return DeckTileView(
             name: deck.name,

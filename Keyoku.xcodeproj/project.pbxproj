@@ -26,6 +26,7 @@
 		02B62BAE2E662E14008FB7FF /* SwiftfulFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 02B62BAD2E662E14008FB7FF /* SwiftfulFirestore */; };
 		02B62BB02E662E60008FB7FF /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = 02B62BAF2E662E60008FB7FF /* FirebaseRemoteConfig */; };
 		02B62BB22E662E85008FB7FF /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 02B62BB12E662E85008FB7FF /* FirebaseStorage */; };
+		9F32235030E3ACBD00FE51F1 /* KeyokuWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9F75899A30E3AC9F00F8CA7C /* KeyokuWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9FA4C8992F3A966F00709A1E /* CLAUDE.md in Resources */ = {isa = PBXBuildFile; fileRef = 9FA4C8982F3A966F00709A1E /* CLAUDE.md */; };
 		9FA62FC32F42A9EA00E48C0C /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9FA62FC22F42A9EA00E48C0C /* StoreKit.framework */; };
 		9FA62FCC2F44283F00E48C0C /* SwiftfulGamification in Frameworks */ = {isa = PBXBuildFile; productRef = 9FA62FCB2F44283F00E48C0C /* SwiftfulGamification */; };
@@ -47,6 +48,13 @@
 			remoteGlobalIDString = 028F9B522CECF2C2009B9F48;
 			remoteInfo = Keyoku;
 		};
+		9F06B88230E3ACAA00306B46 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 028F9B4B2CECF2C2009B9F48 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9F75899930E3AC9F00F8CA7C;
+			remoteInfo = KeyokuWidget;
+		};
 		9F6257382F47AA19007A60B9 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 028F9B4B2CECF2C2009B9F48 /* Project object */;
@@ -56,11 +64,26 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		9F0CDB3B30E3ACAB003FD130 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				9F32235030E3ACBD00FE51F1 /* KeyokuWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		0229582F2CEE7FEF00765488 /* KeyokuUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KeyokuUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		0229583F2CEE7FF900765488 /* KeyokuUnitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KeyokuUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		028F9B532CECF2C2009B9F48 /* Keyoku.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Keyoku.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F6257322F47AA19007A60B9 /* KeyokuSnapshotTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KeyokuSnapshotTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9F75899A30E3AC9F00F8CA7C /* KeyokuWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KeyokuWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FA4C8982F3A966F00709A1E /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
 		9FA62FC22F42A9EA00E48C0C /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
@@ -72,6 +95,13 @@
 				Info.plist,
 			);
 			target = 028F9B522CECF2C2009B9F48 /* Keyoku */;
+		};
+		9FB20A5730E3ACA200A86993 /* Exceptions for "KeyokuWidget" folder in "KeyokuWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 9F75899930E3AC9F00F8CA7C /* KeyokuWidget */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -97,6 +127,19 @@
 		9F6257332F47AA19007A60B9 /* KeyokuSnapshotTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = KeyokuSnapshotTests;
+			sourceTree = "<group>";
+		};
+		9F94A1AA30E3ACA000975836 /* KeyokuShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KeyokuShared;
+			sourceTree = "<group>";
+		};
+		9F9A899630E3ACA100D61B44 /* KeyokuWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				9FB20A5730E3ACA200A86993 /* Exceptions for "KeyokuWidget" folder in "KeyokuWidget" target */,
+			);
+			path = KeyokuWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -152,6 +195,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9F86F82E30E3AC9F00198C23 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -165,6 +215,8 @@
 				9F6257332F47AA19007A60B9 /* KeyokuSnapshotTests */,
 				028F9C2B2CED2D0D009B9F48 /* Frameworks */,
 				028F9B542CECF2C2009B9F48 /* Products */,
+				9F94A1AA30E3ACA000975836 /* KeyokuShared */,
+				9F9A899630E3ACA100D61B44 /* KeyokuWidget */,
 			);
 			sourceTree = "<group>";
 		};
@@ -175,6 +227,7 @@
 				0229582F2CEE7FEF00765488 /* KeyokuUITests.xctest */,
 				0229583F2CEE7FF900765488 /* KeyokuUnitTests.xctest */,
 				9F6257322F47AA19007A60B9 /* KeyokuSnapshotTests.xctest */,
+				9F75899A30E3AC9F00F8CA7C /* KeyokuWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -245,13 +298,16 @@
 				028F9B512CECF2C2009B9F48 /* Resources */,
 				022958C32CEFA29900765488 /* ShellScript */,
 				022958C42CEFA2DB00765488 /* ShellScript */,
+				9F0CDB3B30E3ACAB003FD130 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				9F06B88330E3ACAA00306B46 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				028F9B552CECF2C2009B9F48 /* Keyoku */,
+				9F94A1AA30E3ACA000975836 /* KeyokuShared */,
 			);
 			name = Keyoku;
 			packageProductDependencies = (
@@ -303,6 +359,29 @@
 			productName = KeyokuSnapshotTests;
 			productReference = 9F6257322F47AA19007A60B9 /* KeyokuSnapshotTests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		9F75899930E3AC9F00F8CA7C /* KeyokuWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9F75899E30E3AC9F00F8CA7C /* Build configuration list for PBXNativeTarget "KeyokuWidget" */;
+			buildPhases = (
+				9F8040CD30E3AC9F001BEC9D /* Sources */,
+				9F86F82E30E3AC9F00198C23 /* Frameworks */,
+				9F8D834830E3ACA000EBDD6A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				9F94A1AA30E3ACA000975836 /* KeyokuShared */,
+				9F9A899630E3ACA100D61B44 /* KeyokuWidget */,
+			);
+			name = KeyokuWidget;
+			packageProductDependencies = (
+			);
+			productName = KeyokuWidget;
+			productReference = 9F75899A30E3AC9F00F8CA7C /* KeyokuWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -370,6 +449,7 @@
 				0229582E2CEE7FEF00765488 /* KeyokuUITests */,
 				0229583E2CEE7FF900765488 /* KeyokuUnitTests */,
 				9F6257312F47AA19007A60B9 /* KeyokuSnapshotTests */,
+				9F75899930E3AC9F00F8CA7C /* KeyokuWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -398,6 +478,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		9F6257302F47AA19007A60B9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9F8D834830E3ACA000EBDD6A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -480,6 +567,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9F8040CD30E3AC9F001BEC9D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -492,6 +586,11 @@
 			isa = PBXTargetDependency;
 			target = 028F9B522CECF2C2009B9F48 /* Keyoku */;
 			targetProxy = 022958432CEE7FF900765488 /* PBXContainerItemProxy */;
+		};
+		9F06B88330E3ACAA00306B46 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9F75899930E3AC9F00F8CA7C /* KeyokuWidget */;
+			targetProxy = 9F06B88230E3ACAA00306B46 /* PBXContainerItemProxy */;
 		};
 		9F6257392F47AA19007A60B9 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -589,6 +688,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "This app needs access to your calendar";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Keyoku uses the camera to scan your notes and turn them into flashcards.";
 				INFOPLIST_KEY_NSUserTrackingUsageDescription = "This app tracks user data to make improvements to user experience.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -890,6 +990,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "This app needs access to your calendar";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Keyoku uses the camera to scan your notes and turn them into flashcards.";
 				INFOPLIST_KEY_NSUserTrackingUsageDescription = "This app tracks user data to make improvements to user experience.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -944,6 +1045,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "This app needs access to your calendar";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Keyoku uses the camera to scan your notes and turn them into flashcards.";
 				INFOPLIST_KEY_NSUserTrackingUsageDescription = "This app tracks user data to make improvements to user experience.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -1044,6 +1146,84 @@
 			};
 			name = Release;
 		};
+		9F75899B30E3AC9F00F8CA7C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KeyokuWidget/KeyokuWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = 4BPQ98Z5QY;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KeyokuWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Keyoku;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.markmartin89.Keyoku.dev.KeyokuWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		9F75899C30E3AC9F00F8CA7C /* Mock */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KeyokuWidget/KeyokuWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = 4BPQ98Z5QY;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KeyokuWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Keyoku;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.markmartin89.Keyoku.mock.KeyokuWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Mock;
+		};
+		9F75899D30E3AC9F00F8CA7C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KeyokuWidget/KeyokuWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = 4BPQ98Z5QY;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KeyokuWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Keyoku;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.markmartin89.Keyoku.KeyokuWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1093,6 +1273,16 @@
 				9F62573B2F47AA19007A60B9 /* Debug */,
 				9F62573C2F47AA19007A60B9 /* Mock */,
 				9F62573D2F47AA19007A60B9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9F75899E30E3AC9F00F8CA7C /* Build configuration list for PBXNativeTarget "KeyokuWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9F75899B30E3AC9F00F8CA7C /* Debug */,
+				9F75899C30E3AC9F00F8CA7C /* Mock */,
+				9F75899D30E3AC9F00F8CA7C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

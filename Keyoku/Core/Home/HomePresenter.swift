@@ -13,6 +13,10 @@ class HomePresenter {
     private let interactor: HomeInteractor
     private let router: HomeRouter
 
+    /// An event from outside the app that arrived before decks loaded.
+    private var waitingLaunchEvent: LaunchEvent?
+    static let launchEventLifetime: TimeInterval = 15
+
     // MARK: - User Data
 
     var userName: String? {
@@ -48,7 +52,7 @@ class HomePresenter {
     var dueDecks: [DeckModel] {
         decks
             .compactMap { deck -> (DeckModel, Int)? in
-                let count = deck.flashcards.filter { $0.isLearned && $0.isDue }.count
+                let count = deck.dueCount
                 return count > 0 ? (deck, count) : nil
             }
             .sorted { $0.1 > $1.1 }
@@ -57,34 +61,32 @@ class HomePresenter {
 
     // Short-circuits on first match — does not trigger dueDecks recomputation.
     var hasDueDecks: Bool {
-        decks.contains { $0.flashcards.contains { $0.isLearned && $0.isDue } }
+        decks.contains { $0.flashcards.contains { $0.isDue } }
     }
 
     // Single O(N·M) pass — does not call dueDecks.
     var totalDueCardCount: Int {
-        decks.flatMap(\.flashcards).filter { $0.isLearned && $0.isDue }.count
+        decks.flatMap(\.flashcards).filter { $0.isDue }.count
     }
 
-    // Called in onStillLearningPressed to pass sorted cards to the practice session.
-    var stillLearningCards: [FlashcardModel] {
-        decks.flatMap(\.flashcards)
-            .filter { !$0.isLearned }
-            .sorted { $0.stillLearningCount > $1.stillLearningCount }
-    }
-
-    // Short-circuits on first match — does not trigger stillLearningCards recomputation.
+    // Short-circuits on first match.
     var hasStillLearningCards: Bool {
         decks.contains { $0.flashcards.contains { !$0.isLearned } }
     }
 
-    // Single O(N·M) pass — does not call stillLearningCards.
+    // Single O(N·M) pass.
     var stillLearningTotalCount: Int {
         decks.reduce(0) { $0 + $1.flashcards.filter { !$0.isLearned }.count }
     }
 
-    // Single O(N·M) pass without sort — does not call stillLearningCards.
+    // Single O(N·M) pass without sort.
     var stillLearningDeckCount: Int {
         Set(decks.flatMap(\.flashcards).filter { !$0.isLearned }.compactMap(\.deckId)).count
+    }
+
+    /// What "Study Now" would start: due reviews first, then new cards.
+    var studyQueue: StudyQueue {
+        StudyQueue(decks: decks)
     }
 
     var useCompactPracticeLayout: Bool {
@@ -231,18 +233,45 @@ class HomePresenter {
         router.showDeckDetailView(deck: deck)
     }
 
+    func onStudyNowPressed() {
+        let queue = studyQueue
+        interactor.trackEvent(event: Event.onStudyNowPressed(dueCount: queue.dueCount, newCount: queue.newCount))
+        guard !queue.isEmpty else { return }
+        router.showCrossDeckPracticeView(session: .studyNow, decks: decks)
+    }
+
     func onStillLearningPressed() {
         interactor.trackEvent(event: Event.onStillLearningPressed)
-        router.showCrossDeckPracticeView(cards: stillLearningCards, decks: decks)
+        router.showCrossDeckPracticeView(session: .stillLearning, decks: decks)
     }
 
     func onReviewDuePressed() {
         interactor.trackEvent(event: Event.onReviewDuePressed)
-        let cards = dueDecks
-            .flatMap(\.flashcards)
-            .filter { $0.isLearned && $0.isDue }
-            .sorted { ($0.dueDate ?? .distantPast) < ($1.dueDate ?? .distantPast) }
-        router.showCrossDeckPracticeView(cards: cards, decks: dueDecks)
+        router.showCrossDeckPracticeView(session: .reviewDue, decks: decks)
+    }
+
+    /// Runs an event from outside the app, or holds it until decks have loaded if it needs them.
+    func onLaunchEvent(_ event: LaunchEvent) {
+        guard !event.needsDecks || !decks.isEmpty else {
+            waitingLaunchEvent = event
+            return
+        }
+        waitingLaunchEvent = nil
+
+        switch event.source {
+        case .url(let url):                         handleDeepLink(url: url)
+        case .spotlight(let activity):              handleSpotlightActivity(activity)
+        case .pushNotification(let notification):   handlePushNotificationRecieved(notification: notification)
+        case .quickAction(let notification):        handleQuickAction(notification: notification)
+        }
+    }
+
+    func onDecksLoaded(at date: Date = Date()) {
+        guard let event = waitingLaunchEvent, !decks.isEmpty else { return }
+        waitingLaunchEvent = nil
+        // Opening a screen long after the tap would interrupt whatever the learner is doing by then.
+        guard date.timeIntervalSince(event.dateReceived) < Self.launchEventLifetime else { return }
+        onLaunchEvent(event)
     }
 
     func handleDeepLink(url: URL) {
@@ -254,9 +283,10 @@ class HomePresenter {
         }
 
         let queryItems = components.queryItems ?? []
-        let params = Dictionary(uniqueKeysWithValues: queryItems.compactMap { item in
+        // Any app can open these links, so a repeated name must not crash.
+        let params = Dictionary(queryItems.compactMap { item in
             item.value.map { (item.name, $0) }
-        })
+        }, uniquingKeysWith: { first, _ in first })
 
         interactor.trackEvent(event: Event.deepLinkSuccess)
         routeDeepLink(host: components.host, params: params)
@@ -268,6 +298,8 @@ class HomePresenter {
             if let id = params["id"], let deck = interactor.getDeck(id: id) {
                 router.showDeckDetailView(deck: deck)
             }
+        case "study":
+            onStudyNowPressed()
         case "create":
             guard canCreateDeck else {
                 interactor.trackEvent(event: Event.onCreateDeckLimitHit)
@@ -392,6 +424,7 @@ extension HomePresenter {
         case onDueForReviewDeckPressed(deck: DeckModel)
         case onStillLearningPressed
         case onReviewDuePressed
+        case onStudyNowPressed(dueCount: Int, newCount: Int)
         case onReviewDueInfoPressed
         case onStillLearningInfoPressed
         case ratingPromptShown
@@ -421,6 +454,7 @@ extension HomePresenter {
             case .onDueForReviewDeckPressed:         return "HomeView_DueForReview_Deck_Pressed"
             case .onStillLearningPressed:            return "HomeView_StillLearning_Pressed"
             case .onReviewDuePressed:                return "HomeView_ReviewDue_Pressed"
+            case .onStudyNowPressed:                 return "HomeView_StudyNow_Pressed"
             case .onReviewDueInfoPressed:            return "HomeView_ReviewDue_Info_Pressed"
             case .onStillLearningInfoPressed:        return "HomeView_StillLearning_Info_Pressed"
             case .ratingPromptShown:                 return "HomeView_RatingPrompt_Shown"
@@ -439,6 +473,8 @@ extension HomePresenter {
                 return ["spotlight_type": type, "spotlight_id": id]
             case .quickActionOpen(actionType: let actionType):
                 return ["action_type": actionType]
+            case .onStudyNowPressed(dueCount: let dueCount, newCount: let newCount):
+                return ["due_count": dueCount, "new_count": newCount]
             case .onDueForReviewDeckPressed(deck: let deck):
                 return deck.eventParameters
             default:

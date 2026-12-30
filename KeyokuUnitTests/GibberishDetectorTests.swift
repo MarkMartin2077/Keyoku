@@ -83,6 +83,29 @@ struct GibberishDetectorTests {
         #expect(looksLikeGibberish(text) == false)
     }
 
+    @Test("Notes in other languages pass", arguments: [
+        "La fotosíntesis es el proceso por el cual las plantas convierten la luz solar en energía química. Ocurre en los cloroplastos, donde la clorofila absorbe la luz roja y azul. Las reacciones luminosas dividen el agua y liberan oxígeno.",
+        "Die Photosynthese ist der Prozess, durch den Pflanzen Sonnenlicht in chemische Energie umwandeln. Sie findet in den Chloroplasten statt, wo das Chlorophyll rotes und blaues Licht aufnimmt. Dabei wird Wasser gespalten und Sauerstoff freigesetzt.",
+        "Фотосинтез представляет собой процесс, при котором растения преобразуют солнечный свет в химическую энергию. Он происходит в хлоропластах, где хлорофилл поглощает красный и синий свет. Световые реакции расщепляют воду и выделяют кислород.",
+        String(repeating: "光合成は、植物が太陽の光エネルギーを化学エネルギーに変換する過程です。葉緑体の中で行われ、クロロフィルが主に赤色光と青色光を吸収します。", count: 4)
+    ])
+    func otherLanguages(_ text: String) {
+        #expect(looksLikeGibberish(text) == false)
+    }
+
+    @Test("A vocabulary list without any sentences passes")
+    func vocabularyList() {
+        let text = "gato cat perro dog casa house libro book mesa table silla chair agua water leche milk pan bread queso cheese " +
+                   "rojo red azul blue verde green blanco white negro black cuatro four cinco five seis six siete seven ocho eight nueve nine"
+        #expect(looksLikeGibberish(text) == false)
+    }
+
+    @Test("Length alone doesn't make prose repetitive")
+    func longProse() {
+        let vocabulary = (0..<120).map { "concept\($0) means value\($0) and" }.joined(separator: " ")
+        #expect(looksLikeGibberish(String(repeating: vocabulary + " ", count: 20)) == false)
+    }
+
     // MARK: - Edge cases
 
     @Test("Empty string is not flagged")

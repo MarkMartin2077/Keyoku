@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftfulUI
-import CoreSpotlight
 
 struct HomeDelegate {
     var eventParameters: [String: Any]? {
@@ -13,6 +12,7 @@ struct HomeView: View {
     @State var presenter: HomePresenter
     let delegate: HomeDelegate
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.launchEvent) private var launchEvent
 
     private var deckCardWidth: CGFloat { sizeClass == .regular ? 200 : 150 }
     private var deckCardHeight: CGFloat { sizeClass == .regular ? 150 : 120 }
@@ -60,17 +60,13 @@ struct HomeView: View {
         .onDisappear {
             presenter.onViewDisappear(delegate: delegate)
         }
-        .onOpenURL { url in
-            presenter.handleDeepLink(url: url)
+        .onChange(of: launchEvent.wrappedValue, initial: true) { _, event in
+            guard let event else { return }
+            launchEvent.wrappedValue = nil
+            presenter.onLaunchEvent(event)
         }
-        .onNotificationReceived(name: .pushNotification) { notification in
-            presenter.handlePushNotificationRecieved(notification: notification)
-        }
-        .onContinueUserActivity(CSSearchableItemActionType) { userActivity in
-            presenter.handleSpotlightActivity(userActivity)
-        }
-        .onNotificationReceived(name: .quickAction) { notification in
-            presenter.handleQuickAction(notification: notification)
+        .onChange(of: presenter.decks.isEmpty) {
+            presenter.onDecksLoaded()
         }
     }
 
@@ -143,6 +139,7 @@ struct HomeView: View {
                 if presenter.greeting != nil {
                     heroSection
                 }
+                studyNowSection
                 recentDecksSection
                 if presenter.useCompactPracticeLayout {
                     if presenter.hasDueDecks || presenter.hasStillLearningCards {
@@ -191,6 +188,20 @@ struct HomeView: View {
         }
     }
 
+    // MARK: - Study Now
+
+    @ViewBuilder
+    private var studyNowSection: some View {
+        let queue = presenter.studyQueue
+        HomeStudyNowCardView(
+            dueCount: queue.dueCount,
+            newCount: queue.newCount,
+            sessionCount: queue.cards.count,
+            nextReviewDate: queue.nextReviewDate,
+            onStudyPressed: { presenter.onStudyNowPressed() }
+        )
+    }
+
     // MARK: - Recent Decks Section
 
     private var recentDecksSection: some View {
@@ -232,11 +243,7 @@ struct HomeView: View {
     }
 
     private func deckCard(deck: DeckModel) -> some View {
-        let dueCount = deck.flashcards.filter { card in
-            guard let dueDate = card.dueDate else { return false }
-            return dueDate <= Date()
-        }.count
-
+        let dueCount = deck.dueCount
         let cardCount = "\(deck.flashcards.count) \(deck.flashcards.count == 1 ? "card" : "cards")"
         let badge = dueCount > 0 ? "\(dueCount) due" : nil
 
@@ -306,8 +313,8 @@ extension CoreRouter {
         }
     }
 
-    func showCrossDeckPracticeView(cards: [FlashcardModel], decks: [DeckModel]) {
-        let delegate = PracticeDelegate(crossDeckCards: cards, crossDeckSource: decks)
+    func showCrossDeckPracticeView(session: StudySession, decks: [DeckModel]) {
+        let delegate = PracticeDelegate(session: session, decks: decks)
         router.showScreen(.fullScreenCover) { router in
             builder.crossDeckPracticeView(router: router, delegate: delegate)
         }

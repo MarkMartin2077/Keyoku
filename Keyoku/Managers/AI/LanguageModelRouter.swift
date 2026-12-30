@@ -59,7 +59,8 @@ final class LanguageModelRouter {
         if activeModel == .privateCloud, let size = try? await cloud.contextSize {
             return size
         }
-        return onDevice.contextSize
+        // Simulators without the model can report 0. 4,096 is the smallest window Apple documents.
+        return onDevice.contextSize > 0 ? onDevice.contextSize : 4096
     }
 
     /// Private Cloud Compute has no tokenizer, so the on-device count is the estimate for both models.
@@ -135,12 +136,23 @@ final class LanguageModelRouter {
                 continuation.yield(snapshot.content)
             }
             return true
-        } catch let error as PrivateCloudComputeLanguageModel.Error {
+        } catch where Self.isCloudFailure(error) {
             guard onDevice.isAvailable else { throw error }
             activeModel = .onDevice
             // Snapshots already reached the consumer, so a silent retry would mix two responses.
             // The next call runs on-device; the caller decides whether to retry this one.
             if didYield { throw error }
+            return false
+        }
+    }
+
+    /// Whether the cloud service failed, as opposed to it rejecting this request's content.
+    /// The on-device model has no server to time out or limit requests, so it's worth trying instead.
+    static func isCloudFailure(_ error: any Error) -> Bool {
+        switch error {
+        case is PrivateCloudComputeLanguageModel.Error, LanguageModelError.timeout, LanguageModelError.rateLimited:
+            return true
+        default:
             return false
         }
     }

@@ -23,6 +23,11 @@ extension CreateDeckPresenter {
         case onPDFExtractFail(error: Error)
         case onPDFPickerFail(error: Error)
         case onPDFCleared
+        case onScanSelected(pageCount: Int)
+        case onScanSuccess(textLength: Int)
+        case onScanFail(error: Error)
+        case onScanCleared
+        case onScanUnlockPressed
         case onCancelPressed
         case onGeneratePressed(sourceTextLength: Int, cardCount: Int, sourceInputMode: String)
         case onGenerateSuccess(cardCount: Int)
@@ -51,6 +56,11 @@ extension CreateDeckPresenter {
             case .onPDFExtractFail:         return "CreateDeckView_PDF_Extract_Fail"
             case .onPDFPickerFail:          return "CreateDeckView_PDF_Picker_Fail"
             case .onPDFCleared:             return "CreateDeckView_PDF_Cleared"
+            case .onScanSelected: return "CreateDeckView_Scan_Selected"
+            case .onScanSuccess: return "CreateDeckView_Scan_Success"
+            case .onScanFail: return "CreateDeckView_Scan_Fail"
+            case .onScanCleared: return "CreateDeckView_Scan_Cleared"
+            case .onScanUnlockPressed: return "CreateDeckView_ScanUnlock_Pressed"
             case .onCancelPressed:          return "CreateDeckView_Cancel"
             case .onGeneratePressed:        return "CreateDeckView_Generate_Pressed"
             case .onGenerateSuccess:        return "CreateDeckView_Generate_Success"
@@ -78,6 +88,12 @@ extension CreateDeckPresenter {
                 return ["creation_mode": mode]
             case .onSourceInputModeChanged(mode: let mode):
                 return ["source_input_mode": mode]
+            case .onScanSelected(pageCount: let count):
+                return ["page_count": count]
+            case .onScanSuccess(textLength: let length):
+                return ["text_length": length]
+            case .onScanFail(error: let error):
+                return error.eventParameters
             case .onPDFFileSelected(fileName: let name):
                 return ["file_name": name]
             case .onPDFExtractSuccess(fileName: let name, pageCount: let pages, textLength: let length):
